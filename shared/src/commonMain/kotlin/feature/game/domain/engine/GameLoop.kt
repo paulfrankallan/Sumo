@@ -426,7 +426,15 @@ class GameLoop(
             direction = direction,
             world = world,
         )
-        val lungeDistance = distanceToEdge * PUSH_LUNGE_DISTANCE_RATIO
+        val gapToOpponent = (directionLength - pusher.radius - opponent.radius)
+            .coerceAtLeast(0f)
+        val approachDistance = gapToOpponent.coerceAtMost(
+            (pusher.radius + opponent.radius) * PUSH_APPROACH_DISTANCE_RATIO,
+        )
+        val lungeDistance = minOf(
+            distanceToEdge * PUSH_LUNGE_DISTANCE_RATIO + approachDistance,
+            distanceToEdge * PUSH_MAX_EDGE_DISTANCE_RATIO,
+        )
         if (lungeDistance <= 0f) return
 
         activePushLunge = PushLunge(
@@ -522,7 +530,9 @@ class GameLoop(
             is PullAction.Lunge -> {
                 if (action.shouldAttemptTurn && arePullingRikishiInContact(world, action)) {
                     if (!startPullTurn(world, action.attackerId, action.defenderId)) {
-                        clearPullAction()
+                        val (attacker, defender) = powerMoveParticipants(world, action.attackerId)
+                            ?: return clearPullAction()
+                        startFailedPullLunge(world, attacker, defender)
                     }
                 } else if (action.ticksRemaining <= 1) {
                     clearPullAction()
@@ -751,13 +761,15 @@ class GameLoop(
     companion object {
         const val TICK_MS = 16L  // ~60 Hz
         private const val PUSH_LUNGE_TICK_COUNT = 18
-        private const val PUSH_LUNGE_DISTANCE_RATIO = 0.5f
+        private const val PUSH_LUNGE_DISTANCE_RATIO = 0.6f
+        private const val PUSH_APPROACH_DISTANCE_RATIO = 0.5f
+        private const val PUSH_MAX_EDGE_DISTANCE_RATIO = 0.9f
         // Two rikishi widths is the maximum distance from which a pull can connect.
         private const val PULL_REACH_MULTIPLIER = 2f
         private const val RIKISHI_CONTACT_TOLERANCE = 1f
         private const val PULL_LUNGE_TICK_COUNT = 12
-        private const val PULL_TURN_TICK_COUNT = 24
-        private const val PULL_FAILED_CONTACT_LUNGE_DISTANCE_RATIO = 0.5f
+        private const val PULL_TURN_TICK_COUNT = 20
+        private const val PULL_FAILED_CONTACT_LUNGE_DISTANCE_RATIO = 0.6f
         private const val PULL_MIN_EDGE_GAIN = 1f
         private const val PULL_MIN_TURN_RADIANS = 0.017453292f
         private const val RAPID_TAP_STREAK_GAP_MILLIS = 500L

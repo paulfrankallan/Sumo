@@ -97,7 +97,6 @@ fun GameScreen(
     KeepScreenOn()
 }
 
-@OptIn(ExperimentalSettingsApi::class)
 @Composable
 fun GameScreenContent(
     state: GameState,

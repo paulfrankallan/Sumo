@@ -890,14 +890,14 @@ private fun GameState.withPowerMoveEnabled(
     PowerMove.PULL -> copy(isPullPowerMoveEnabled = enabled)
 }
 
-internal const val POWER_MOVE_MIN_DELAY_MILLIS = 5_000L
-internal const val POWER_MOVE_MAX_DELAY_MILLIS = 20_000L
+internal const val POWER_MOVE_MIN_DELAY_MILLIS = 3_000L
+internal const val POWER_MOVE_MAX_DELAY_MILLIS = 18_000L
 private const val RIKISHI_WALK_DURATION_MILLIS = 1_000L
 private const val SHIKIRI_SEN_PAUSE_DURATION_MILLIS = 500L
 private const val CROUCH_DELAY_AFTER_TE_O_TSUITE_MILLIS = 2_000L
 private const val DAMAGE_RESET_DURATION_MILLIS = 3_000L
-private const val MATTA_NASHI_MIN_DELAY_MILLIS = 5_000L
-private const val MATTA_NASHI_MAX_DELAY_MILLIS = 15_000L
+private const val MATTA_NASHI_MIN_DELAY_MILLIS = 3_000L
+private const val MATTA_NASHI_MAX_DELAY_MILLIS = 13_000L
 
 internal fun randomPowerMoveDelayMillis(random: Random = Random.Default): Long =
     random.nextLong(
