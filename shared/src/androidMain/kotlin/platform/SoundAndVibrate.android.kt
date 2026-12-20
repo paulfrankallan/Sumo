@@ -49,6 +49,30 @@ actual class SoundAndVibrate(
     }
 
     @Synchronized
+    actual fun playSoundThen(firstResource: String, secondResource: String) {
+        val resourceId = resourceIdProvider.getResourceId(firstResource) ?: run {
+            co.touchlab.kermit.Logger.e { "SoundAndVibrate.android: unknown resource name=$firstResource" }
+            return
+        }
+        releasePlayer(firstResource)
+        val player = MediaPlayer.create(appContext, resourceId) ?: run {
+            co.touchlab.kermit.Logger.e { "SoundAndVibrate.android: MediaPlayer.create returned null for resource=$resourceId" }
+            return
+        }
+        mediaPlayers[firstResource] = player
+        player.setOnCompletionListener {
+            synchronized(this) {
+                if (mediaPlayers.remove(firstResource, it)) {
+                    it.release()
+                    releasePlayer(secondResource)
+                    playSound(secondResource)
+                }
+            }
+        }
+        player.start()
+    }
+
+    @Synchronized
     actual fun playSound(soundResource: String, speed: Float, volume: Float) {
         val resourceId = resourceIdProvider.getResourceId(soundResource) ?: run {
             co.touchlab.kermit.Logger.e { "PFASOUND - SoundAndVibrate.android: unknown resource name=$soundResource" }

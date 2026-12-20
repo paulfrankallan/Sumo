@@ -197,6 +197,14 @@ class GameViewModel(
         soundAndVibration.hyoshigiFeedback()
     }
 
+    fun startCrowdAmbient() {
+        soundAndVibration.startCrowdAmbient()
+    }
+
+    fun stopCrowdAmbient() {
+        soundAndVibration.stopCrowdAmbient()
+    }
+
     private fun launchGameAudio(playAudio: () -> Unit) {
         val session = gameSession.value
         scope.launch(Dispatchers.Default) {
@@ -570,7 +578,7 @@ class GameViewModel(
         }
         resetWorld?.let(gameLoop::reset)
         triggerResetThumbPositions()
-        soundAndVibration.stopGameFeedback()
+        soundAndVibration.stopGameFeedback(keepCrowdWin = true)
         gameOverAnimationJob = null
     }
 
@@ -817,6 +825,7 @@ class GameViewModel(
     }
     override fun onCleared() {
         stopGameActivity()
+        stopCrowdAmbient()
         super.onCleared()
     }
 
@@ -868,6 +877,7 @@ class GameViewModel(
                     playState = PlayState.IN_PROGRESS,
                 )
             }
+            soundAndVibration.crowdStartFeedback()
             PowerMove.entries.forEach(::resetPowerMoveTimer)
             launchGameAudio {
                 soundAndVibration.startMusic(musicResourceId = RES_ID_MUSIC_3)

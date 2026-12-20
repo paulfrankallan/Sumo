@@ -16,6 +16,10 @@ actual class SoundAndVibrate {
     return
     }
 
+    actual fun playSoundThen(firstResource: String, secondResource: String) {
+    // Audio playback is not yet implemented on iOS.
+    }
+
     actual fun loopSound(soundResource: String, speed: Float) {
     // Placeholder
     }

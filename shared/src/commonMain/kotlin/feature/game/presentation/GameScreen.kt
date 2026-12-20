@@ -69,13 +69,19 @@ fun GameScreen(
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_PAUSE) {
-                viewModel.onIntent(GameIntent.StopGame)
+            when (event) {
+                Lifecycle.Event.ON_RESUME -> viewModel.startCrowdAmbient()
+                Lifecycle.Event.ON_PAUSE -> {
+                    viewModel.stopCrowdAmbient()
+                    viewModel.onIntent(GameIntent.StopGame)
+                }
+                else -> Unit
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
+            viewModel.stopCrowdAmbient()
             viewModel.onIntent(GameIntent.StopGame)
         }
     }

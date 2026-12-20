@@ -2,6 +2,7 @@
 
 package feature.settings.presentation.ui
 
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material.ExperimentalMaterialApi
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -12,6 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 import app.theme.colorHomeLightGreen
 
 @ExperimentalMaterialApi
@@ -51,6 +53,7 @@ fun SwitchPref(
         Switch(
             checked = internalChecked,
             enabled = enabled,
+            modifier = Modifier.padding(start = 8.dp),
             colors = SwitchDefaults.colors(
                 checkedThumbColor = colorHomeLightGreen,
                 checkedTrackColor = colorHomeLightGreen.copy(alpha = 0.5f),

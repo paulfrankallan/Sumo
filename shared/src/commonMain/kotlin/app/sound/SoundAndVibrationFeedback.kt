@@ -2,11 +2,11 @@ package app.sound
 
 import com.russhwolf.settings.ExperimentalSettingsApi
 import feature.settings.data.PrefsRepository
-import platform.RES_ID_DIE_1
-import platform.RES_ID_DIE_2
-import platform.RES_ID_DIE_3
-import platform.RES_ID_DIE_4
-import platform.RES_ID_DIE_5
+import platform.RES_ID_CROWD_AMBIENT
+import platform.RES_ID_CROWD_START
+import platform.RES_IDS_CROWD_DAMAGE
+import platform.RES_IDS_CROWD_WIN
+import platform.RES_IDS_RIKISHI_DAMAGE
 import platform.RES_ID_HAKKEYOI
 import platform.RES_ID_HYOSHIGI
 import platform.RES_ID_JIKAN_DESU
@@ -29,14 +29,9 @@ class SoundAndVibrationFeedback(
 
     fun gameOverFeedback() {
         if (preferences.isSoundEnabled()) {
-            soundAndVibrate.playSound(
-                listOf(
-                    RES_ID_DIE_1,
-                    RES_ID_DIE_2,
-                    RES_ID_DIE_3,
-                    RES_ID_DIE_4,
-                    RES_ID_DIE_5,
-                ).random()
+            soundAndVibrate.playSoundThen(
+                RES_IDS_RIKISHI_DAMAGE.random(),
+                RES_IDS_CROWD_DAMAGE.random(),
             )
         }
         if (preferences.isVibrateEnabled()) {
@@ -72,13 +67,30 @@ class SoundAndVibrationFeedback(
         soundAndVibrate.stopSound(musicResourceId)
     }
 
-    fun finalGameOverFeedback() {
+    fun startCrowdAmbient() {
         if (preferences.isSoundEnabled()) {
-            soundAndVibrate.playSound(RES_ID_SHOBUARI_GAME_OVER)
+            soundAndVibrate.loopSound(RES_ID_CROWD_AMBIENT)
         }
     }
 
-    fun stopGameFeedback() {
+    fun stopCrowdAmbient() {
+        soundAndVibrate.stopSound(RES_ID_CROWD_AMBIENT)
+    }
+
+    fun crowdStartFeedback() {
+        if (preferences.isSoundEnabled()) {
+            soundAndVibrate.playSound(RES_ID_CROWD_START)
+        }
+    }
+
+    fun finalGameOverFeedback() {
+        if (preferences.isSoundEnabled()) {
+            soundAndVibrate.playSound(RES_ID_SHOBUARI_GAME_OVER)
+            soundAndVibrate.playSound(RES_IDS_CROWD_WIN.random())
+        }
+    }
+
+    fun stopGameFeedback(keepCrowdWin: Boolean = false) {
         soundAndVibrate.stopSound(RES_ID_HAKKEYOI)
         soundAndVibrate.stopSound(RES_ID_HYOSHIGI)
         soundAndVibrate.stopSound(RES_ID_JIKAN_DESU)
@@ -86,13 +98,12 @@ class SoundAndVibrationFeedback(
         soundAndVibrate.stopSound(RES_ID_NOKOTTA)
         soundAndVibrate.stopSound(RES_ID_SHOBUARI_GAME_OVER)
         soundAndVibrate.stopSound(RES_ID_TE_O_TSUITE)
-        listOf(
-            RES_ID_DIE_1,
-            RES_ID_DIE_2,
-            RES_ID_DIE_3,
-            RES_ID_DIE_4,
-            RES_ID_DIE_5,
-        ).forEach(soundAndVibrate::stopSound)
+        soundAndVibrate.stopSound(RES_ID_CROWD_START)
+        (RES_IDS_RIKISHI_DAMAGE + RES_IDS_CROWD_DAMAGE)
+            .forEach(soundAndVibrate::stopSound)
+        if (!keepCrowdWin) {
+            RES_IDS_CROWD_WIN.forEach(soundAndVibrate::stopSound)
+        }
         soundAndVibrate.cancelVibration()
     }
 
