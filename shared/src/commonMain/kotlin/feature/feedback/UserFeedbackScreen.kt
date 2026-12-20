@@ -68,9 +68,15 @@ import platform.crashlytics.TYPE_FEATURE_REQUEST
 import platform.crashlytics.TYPE_GENERAL_QUERY
 import sumo.shared.generated.resources.Res
 import sumo.shared.generated.resources.feedback
+import sumo.shared.generated.resources.feedback_character_count
+import sumo.shared.generated.resources.feedback_general_query
+import sumo.shared.generated.resources.feedback_hint
+import sumo.shared.generated.resources.feedback_report_bug
+import sumo.shared.generated.resources.feedback_send
+import sumo.shared.generated.resources.feedback_sent
+import sumo.shared.generated.resources.feedback_sent_message
+import sumo.shared.generated.resources.feedback_suggest_feature
 import sumo.shared.generated.resources.major
-
-// TODO - Extract strings
 
 @OptIn(ExperimentalResourceApi::class)
 @ExperimentalSettingsApi
@@ -143,7 +149,7 @@ fun UserFeedbackContent(
                 horizontalArrangement = Arrangement.End
             ) {
                 Text(
-                    text = "${feedbackText.text.length}/$characterLimit",
+                    text = stringResource(Res.string.feedback_character_count, feedbackText.text.length, characterLimit),
                     fontSize = 18.sp,
                     color = colorHomeLightGreen,
                 )
@@ -161,7 +167,7 @@ fun UserFeedbackContent(
                 label = {
                     if (!isFocused && feedbackText.text.isEmpty()) {
                         Text(
-                            text = "Add your feedback here...",
+                            text = stringResource(Res.string.feedback_hint),
                             color = colorHomeLightGreen,
                         )
                     }
@@ -209,7 +215,7 @@ fun UserFeedbackContent(
                     .fillMaxWidth()
             ) {
                 Text(
-                    text = "Feedback Sent!",
+                    text = stringResource(Res.string.feedback_sent_message),
                     fontSize = 22.sp,
                     color = colorHomeLightGreen,
                     modifier = Modifier
@@ -254,7 +260,7 @@ fun UserFeedbackContent(
                         .padding(16.dp),
                 ) {
                     Text(
-                        text = if (feedbackSent) "Sent!" else "Send",
+                        text = stringResource(if (feedbackSent) Res.string.feedback_sent else Res.string.feedback_send),
                         fontSize = 48.sp,
                         fontFamily = font,
                     )
@@ -279,7 +285,7 @@ fun FeedbackTypeChooser(
             SegmentedButtonItem(
                 title = {
                     Text(
-                        text = "General Query",
+                        text = stringResource(Res.string.feedback_general_query),
                         fontFamily = font,
                         fontSize = fontSize,
                         lineHeight = fontSize,
@@ -293,7 +299,7 @@ fun FeedbackTypeChooser(
             SegmentedButtonItem(
                 title = {
                     Text(
-                        text = "Suggest Feature",
+                        text = stringResource(Res.string.feedback_suggest_feature),
                         fontFamily = font,
                         fontSize = fontSize,
                         lineHeight = fontSize,
@@ -307,7 +313,7 @@ fun FeedbackTypeChooser(
             SegmentedButtonItem(
                 title = {
                     Text(
-                        text = "Report A Bug",
+                        text = stringResource(Res.string.feedback_report_bug),
                         fontFamily = font,
                         fontSize = fontSize,
                         lineHeight = fontSize,

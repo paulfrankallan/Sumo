@@ -1,6 +1,5 @@
 package app.theme
 
-import androidx.compose.runtime.Stable
 import androidx.compose.ui.graphics.Color
 
 val colorHomeDarkGreen = sumoBackground
@@ -8,29 +7,9 @@ val colorHomeLightGreen = sumoRicePaper
 val appRed = sumoVermillion
 val appGold = sumoStrawGold
 val appClay = sumoClay
-val appSand = sumoSand
 val appWood = sumoDarkWood
 val playerOneColor = sumoVermillion
 val playerTwoColor = sumoIndigo
-
-@Stable
-data class AppColors(
-    val primary: Color,
-    val secondary: Color,
-    val appRed: Color
-)
-
-val LightAppColors = AppColors(
-    primary = appRed,
-    secondary = appGold,
-    appRed = appRed
-)
-
-val DarkAppColors = AppColors(
-    primary = appRed,
-    secondary = appGold,
-    appRed = appRed
-)
 
 /* *
 * United Kingdom (UK) - Multi-Terrain Pattern (MTP):

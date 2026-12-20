@@ -21,13 +21,17 @@ import app.theme.appGold
 import feature.instructions.nav.navigateToInstructionsScreen
 import feature.settings.nav.navigateToSettingsScreen
 import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
 import platform.AndroidVersion
 import platform.getPlatformInfo
 import platform.presentation.ExitArrow
 import sumo.shared.generated.resources.Res
+import sumo.shared.generated.resources.instructions
 import sumo.shared.generated.resources.music_off
 import sumo.shared.generated.resources.music_on
+import sumo.shared.generated.resources.music_toggle
 import sumo.shared.generated.resources.outline_help_24
+import sumo.shared.generated.resources.screen_settings
 import sumo.shared.generated.resources.settings
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -72,7 +76,7 @@ fun HomeTopBar(
             ) {
                 Icon(
                     painter = painterResource(Res.drawable.settings),
-                    contentDescription = "Settings",
+                    contentDescription = stringResource(Res.string.screen_settings),
                     tint = appGold,
                     modifier = Modifier.fillMaxSize()
                 )
@@ -90,7 +94,7 @@ fun HomeTopBar(
                             Res.drawable.music_off
                         }
                     ),
-                    contentDescription = "Music toggle",
+                    contentDescription = stringResource(Res.string.music_toggle),
                     tint = if (musicOn) {
                         appGold
                     } else {
@@ -108,7 +112,7 @@ fun HomeTopBar(
             ) {
                 Icon(
                     painter = painterResource(Res.drawable.outline_help_24),
-                    contentDescription = "Instructions",
+                    contentDescription = stringResource(Res.string.instructions),
                     tint = appGold,
                     modifier = Modifier.fillMaxSize()
                 )

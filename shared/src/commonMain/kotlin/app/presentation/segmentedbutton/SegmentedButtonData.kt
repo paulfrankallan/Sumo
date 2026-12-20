@@ -43,8 +43,6 @@ class SegmentedButtonColors internal constructor(
 
 object SegmentedButtonDefaults {
     private const val CORNER_DEFAULT = 16
-    val ITEM_WIDTH = 120.dp
-
     @Composable
     fun segmentedButtonColors(
         containerColor: Color = Color.Transparent,

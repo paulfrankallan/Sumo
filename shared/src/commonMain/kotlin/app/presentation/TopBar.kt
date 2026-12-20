@@ -44,10 +44,15 @@ import feature.instructions.nav.navigateToInstructionsScreen
 import feature.settings.nav.navigateToSettingsScreen
 import org.jetbrains.compose.resources.Font
 import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
 import sumo.shared.generated.resources.Res
+import sumo.shared.generated.resources.ads
+import sumo.shared.generated.resources.back
 import sumo.shared.generated.resources.back_arrow
+import sumo.shared.generated.resources.instructions
 import sumo.shared.generated.resources.major
 import sumo.shared.generated.resources.outline_help_24
+import sumo.shared.generated.resources.screen_settings
 import sumo.shared.generated.resources.settings
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -111,7 +116,7 @@ fun TopBar(
                             .weight(1f)
                     ) {
                         Text(
-                            text = "ADS",
+                            text = stringResource(Res.string.ads),
                             modifier = Modifier
                                 .align(Alignment.End)
                                 .padding(end = 16.dp)
@@ -136,7 +141,7 @@ fun TopBar(
                 ) {
                     Icon(
                         painter = painterResource(Res.drawable.back_arrow),
-                        contentDescription = "Back",
+                        contentDescription = stringResource(Res.string.back),
                         tint = colorHomeLightGreen,
                         modifier = Modifier
                             .fillMaxSize()
@@ -154,7 +159,7 @@ fun TopBar(
                     ) {
                         Icon(
                             painter = painterResource(Res.drawable.settings),
-                            contentDescription = "Settings",
+                            contentDescription = stringResource(Res.string.screen_settings),
                             tint = colorHomeLightGreen,
                             modifier = Modifier
                                 .fillMaxSize()
@@ -168,7 +173,7 @@ fun TopBar(
                 ) {
                     Icon(
                         painter = painterResource(Res.drawable.outline_help_24),
-                        contentDescription = "Instructions",
+                        contentDescription = stringResource(Res.string.instructions),
                         tint = colorHomeLightGreen,
                         modifier = Modifier.fillMaxSize()
                     )

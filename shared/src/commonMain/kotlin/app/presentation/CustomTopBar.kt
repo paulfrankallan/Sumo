@@ -32,6 +32,7 @@ import org.jetbrains.compose.resources.stringResource
 import sumo.shared.generated.resources.Res
 import sumo.shared.generated.resources.back
 import sumo.shared.generated.resources.back_arrow
+import sumo.shared.generated.resources.info
 import sumo.shared.generated.resources.major
 import sumo.shared.generated.resources.outline_help_24
 
@@ -89,7 +90,7 @@ fun CustomTopBar(
             ) {
                 Icon(
                     painter = painterResource(Res.drawable.outline_help_24),
-                    contentDescription = "Info",
+                    contentDescription = stringResource(Res.string.info),
                     tint = infoButtonColor ?: AppColor.BLOOD_RED.color,
                     modifier = Modifier.fillMaxSize()
                 )

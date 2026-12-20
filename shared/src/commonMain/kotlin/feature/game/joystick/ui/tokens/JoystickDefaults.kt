@@ -1,6 +1,5 @@
 package feature.game.joystick.ui.tokens
 
-import feature.game.joystick.core.control.BackgroundType
 import feature.game.joystick.core.control.DirectionType
 import feature.game.joystick.core.geometry.Radius
 
@@ -26,9 +25,4 @@ object JoystickDefaults {
     val directionType
         get() = DirectionType.Complete
 
-    /**
-     * The default background type for the joystick.
-     */
-    val backgroundType: BackgroundType
-        get() = BackgroundType.Default
 }

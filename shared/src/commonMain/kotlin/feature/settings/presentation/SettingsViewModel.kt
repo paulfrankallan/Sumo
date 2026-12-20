@@ -19,6 +19,11 @@ import kotlinx.coroutines.launch
 import platform.AppVersionNumberProvider
 import platform.ExternalWebBrowser
 import platform.randomUUID
+import sumo.shared.generated.resources.Res
+import sumo.shared.generated.resources.cancel
+import sumo.shared.generated.resources.settings_reset_body
+import sumo.shared.generated.resources.settings_reset_confirm
+import sumo.shared.generated.resources.settings_reset_title
 
 @ExperimentalSettingsApi
 class SettingsViewModel(
@@ -96,16 +101,16 @@ class SettingsViewModel(
             state.copy(
                 events = state.events + DialogEvent(
                     id = randomUUID(),
-                    title = "Reset all data!",
-                    body = "Deletes all game data including user preferences.",
+                    title = Res.string.settings_reset_title,
+                    body = Res.string.settings_reset_body,
                     positiveButton = DialogButton(
-                        ctaLabel = "Reset",
+                        ctaLabel = Res.string.settings_reset_confirm,
                         action = {
                             resetAllData()
                         }
                     ),
                     negativeButton = DialogButton(
-                        ctaLabel = "Cancel"
+                        ctaLabel = Res.string.cancel
                     )
                 )
             )

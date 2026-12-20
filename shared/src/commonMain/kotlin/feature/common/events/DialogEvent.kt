@@ -1,15 +1,17 @@
 package feature.common.events
 
+import org.jetbrains.compose.resources.StringResource
+
 class DialogEvent(
     override val id: String,
-    val title: String? = null,
-    override val body: String? = null,
+    val title: StringResource? = null,
+    val body: StringResource? = null,
     val positiveButton: DialogButton? = null,
     val negativeButton: DialogButton? = null,
     val isCancelable: Boolean = true,
-) : Event(id, body)
+) : Event(id)
 
 data class DialogButton(
-    val ctaLabel: String? = null,
+    val ctaLabel: StringResource? = null,
     val action: (() -> Unit)? = null,
 )

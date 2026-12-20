@@ -28,6 +28,7 @@ import app.theme.colorHomeLightGreen
 import feature.instructions.domain.model.InstructionsScreenSectionType
 import org.jetbrains.compose.resources.Font
 import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
 import sumo.shared.generated.resources.Res
 import sumo.shared.generated.resources.drag_up
 import sumo.shared.generated.resources.major
@@ -86,7 +87,7 @@ fun LazyListScope.InfoScreenSection(
     }
     item {
         InfoScreenSectionHeader(
-            text = sectionData.instructionsScreenSectionType.label,
+            text = stringResource(sectionData.instructionsScreenSectionType.label),
             isExpanded = isExpanded,
             onHeaderClicked = onHeaderClick
         )

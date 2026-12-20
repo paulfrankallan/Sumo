@@ -8,7 +8,6 @@ import feature.common.presentation.ViewState
 data class AppNavState(
     val navigateTo: NavigationEvent? = null,
     val events: List<Event> = emptyList(),
-    val visibleBanners: List<String> = emptyList()
 ) : ViewState {
 
 }

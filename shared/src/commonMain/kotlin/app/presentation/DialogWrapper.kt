@@ -24,6 +24,10 @@ import app.theme.appRed
 import app.theme.colorHomeDarkGreen
 import app.theme.colorHomeLightGreen
 import feature.common.events.DialogEvent
+import org.jetbrains.compose.resources.stringResource
+import sumo.shared.generated.resources.Res
+import sumo.shared.generated.resources.cancel
+import sumo.shared.generated.resources.ok
 
 @Composable
 fun DialogWrapper(
@@ -71,7 +75,7 @@ private fun EventDialog(
                         Column {
                             event.title?.let {
                                 Text(
-                                    text = it,
+                                    text = stringResource(it),
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 20.sp,
                                     color = appRed,
@@ -87,7 +91,7 @@ private fun EventDialog(
                                 Column {
                                     event.body?.let {
                                         Text(
-                                            text = it,
+                                            text = stringResource(it),
                                             color = colorHomeLightGreen,
                                         )
                                     }
@@ -112,7 +116,7 @@ private fun EventDialog(
                                             )
                                         ) {
                                             Text(
-                                                text = it.ctaLabel ?: "Cancel",
+                                                text = stringResource(it.ctaLabel ?: Res.string.cancel),
                                                 color = colorHomeLightGreen,
                                             )
                                         }
@@ -130,7 +134,7 @@ private fun EventDialog(
                                             )
                                         ) {
                                             Text(
-                                                text = it.ctaLabel ?: "Ok",
+                                                text = stringResource(it.ctaLabel ?: Res.string.ok),
                                                 color = appRed,
                                             )
                                         }

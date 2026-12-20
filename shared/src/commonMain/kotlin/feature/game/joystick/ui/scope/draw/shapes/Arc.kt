@@ -15,6 +15,13 @@ import feature.game.joystick.extensions.geometry.parametrize
 import feature.game.joystick.extensions.geometry.toDegrees
 import feature.game.joystick.ui.scope.ControlDrawScope
 
+enum class DrawMode {
+    Normal,
+    Clamped
+}
+
+typealias BrushBuilder = (center: Offset, radius: Float) -> Brush
+
 /**
  * Properties for configuring how an arc is drawn on the joystick.
  *

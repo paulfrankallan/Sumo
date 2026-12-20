@@ -159,13 +159,6 @@ class JoystickState(
     val direction: Direction by derivedStateOf { getDirection(position) }
 
     /**
-     * The position clamped to the radius boundary.
-     */
-    val parametricPosition: Offset
-        get() = offset.parametrize(radius) + center
-
-
-    /**
      * Calculates the direction for a given position.
      */
     fun getDirection(position: Offset): Direction {

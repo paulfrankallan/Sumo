@@ -1,5 +1,11 @@
 <resources>
     <string name="back">Back</string>
+    <string name="info">Info</string>
+    <string name="ads">ADS</string>
+    <string name="music_toggle">Music toggle</string>
+    <string name="exit_app_arrow">Exit App Arrow</string>
+    <string name="cancel">Cancel</string>
+    <string name="ok">Ok</string>
     
     <!-- Game Screens -->
     <string name="screen_settings">Settings</string>
@@ -22,12 +28,27 @@
     <string name="settings_reset_data">Reset all data</string>
     <string name="settings_reset_data_description">Deletes all application data and settings</string>
     <string name="settings_app_version">App version</string>
+    <string name="settings_reset_title">Reset all data!</string>
+    <string name="settings_reset_body">Deletes all game data including user preferences.</string>
+    <string name="settings_reset_confirm">Reset</string>
     
     <!-- User Feedback Screen -->
     <string name="feedback">Feedback</string>
+    <string name="feedback_character_count">%1$d/%2$d</string>
+    <string name="feedback_hint">Add your feedback here...</string>
+    <string name="feedback_sent_message">Feedback Sent!</string>
+    <string name="feedback_sent">Sent!</string>
+    <string name="feedback_send">Send</string>
+    <string name="feedback_general_query">General Query</string>
+    <string name="feedback_suggest_feature">Suggest Feature</string>
+    <string name="feedback_report_bug">Report A Bug</string>
     
     <!-- Game Instructions -->
     <string name="instructions">Instructions</string>
+    <string name="instructions_getting_started_title">Getting started</string>
+    <string name="instructions_movement_title">Move around</string>
+    <string name="instructions_power_moves_title">Power moves</string>
+    <string name="instructions_winning_title">Win a bout</string>
     
     <!-- Game Instructions -->
     <string name="instructions_getting_started">Sumo is a local two-player game played on one device. Blue plays from the top of the screen and red plays from the bottom. Both players tap READY, then wait for the rikishi to reach the starting lines and the bout to begin.</string>
