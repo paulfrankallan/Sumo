@@ -19,6 +19,13 @@ Use the run configurations provided by the run widget in your IDE's toolbar. You
 - Android app: `./gradlew :androidApp:assembleDebug`
 - iOS app: open the [/iosApp](./iosApp) directory in Xcode and run it from there.
 
+For a locally runnable Android build with release shrinking, select the `releaseLocal`
+variant in Android Studio or run `./gradlew :androidApp:assembleReleaseLocal`. It uses
+the debug signing key; the `release` variant remains unsigned for Play publishing.
+Because both variants use the same application ID, Android cannot install one over an
+app signed with a different key. Uninstalling the existing app removes its local data.
+The local release build uses production services and ad settings.
+
 ### Running tests
 
 Use the run button in your IDE's editor gutter, or run tests using Gradle tasks:
