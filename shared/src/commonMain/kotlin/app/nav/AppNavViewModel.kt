@@ -2,6 +2,7 @@ package app.nav
 
 import androidx.navigation.NavBackStackEntry
 import feature.ads.AdManager
+import feature.ads.ShowInterstitialAd
 import feature.common.presentation.CMViewModel
 import feature.common.presentation.Intent
 import feature.common.presentation.NavigationEvent
@@ -32,7 +33,7 @@ class AppNavViewModel(
         }
     }
 
-    fun onBoutCompleted(show: () -> Boolean) = adManager.onBoutCompleted(show)
+    fun onBoutCompleted(show: ShowInterstitialAd) = adManager.onBoutCompleted(show)
 
     override fun onIntent(intent: Intent) {
         when (intent) {

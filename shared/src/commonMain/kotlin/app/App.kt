@@ -13,6 +13,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import feature.ads.ShowInterstitialAd
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import app.nav.AppNav
@@ -25,7 +26,7 @@ val LocalScreen = compositionLocalOf { Screen() }
 fun App(
     bannerHeight: Int = 0,
     navController: NavHostController = rememberNavController(),
-    showInterstitialAd: () -> Boolean,
+    showInterstitialAd: ShowInterstitialAd,
     showBannerAd: (Boolean) -> Unit,
     privacyOptionsRequired: Boolean = false,
     showPrivacyOptions: () -> Unit = {},

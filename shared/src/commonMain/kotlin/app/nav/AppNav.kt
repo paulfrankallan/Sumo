@@ -17,6 +17,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import com.russhwolf.settings.ExperimentalSettingsApi
+import feature.ads.ShowInterstitialAd
 import feature.feedback.UserFeedbackScreen
 import feature.feedback.nav.USER_FEEDBACK_SCREEN_ROUTE
 import feature.game.nav.PLAY_GAME_ROUTE
@@ -39,7 +40,7 @@ val NavController = compositionLocalOf<NavHostController> { error("No NavControl
 @Composable
 fun AppNav(
     bannerHeight: Int = 0,
-    showInterstitialAd: () -> Boolean,
+    showInterstitialAd: ShowInterstitialAd,
     showBannerAd: (Boolean) -> Unit,
     privacyOptionsRequired: Boolean,
     showPrivacyOptions: () -> Unit,

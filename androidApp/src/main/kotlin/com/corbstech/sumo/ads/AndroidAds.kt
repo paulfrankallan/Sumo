@@ -43,6 +43,7 @@ internal class AndroidAds(private val activity: ComponentActivity, private var e
     private var loading = false
     private var generation = 0
     private var interstitial: InterstitialAd? = null
+    private var pendingShowResult: ((Boolean) -> Unit)? = null
     private var loadedAt = 0L
 
     var canLoadAds by mutableStateOf(false)
@@ -162,7 +163,7 @@ internal class AndroidAds(private val activity: ComponentActivity, private var e
         )
     }
 
-    fun showInterstitial(): Boolean {
+    fun showInterstitial(onResult: (Boolean) -> Unit): Boolean {
         if (destroyed || !canLoadAds || !consent.canRequestAds() ||
             !activity.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
         ) return false
@@ -173,13 +174,20 @@ internal class AndroidAds(private val activity: ComponentActivity, private var e
             return false
         }
         interstitial = null
+        pendingShowResult = onResult
         ad.fullScreenContentCallback = object : FullScreenContentCallback() {
+            override fun onAdShowedFullScreenContent() {
+                reportShowResult(true)
+            }
+
             override fun onAdDismissedFullScreenContent() {
+                reportShowResult(false)
                 loadInterstitial()
             }
 
             override fun onAdFailedToShowFullScreenContent(error: AdError) {
                 Log.w(TAG, "Interstitial show failed: ${error.message}")
+                reportShowResult(false)
                 loadInterstitial()
             }
         }
@@ -189,6 +197,13 @@ internal class AndroidAds(private val activity: ComponentActivity, private var e
 
     fun destroy() {
         destroyed = true
+        reportShowResult(false)
         invalidateAds()
+    }
+
+    private fun reportShowResult(shown: Boolean) {
+        val result = pendingShowResult
+        pendingShowResult = null
+        result?.invoke(shown)
     }
 }

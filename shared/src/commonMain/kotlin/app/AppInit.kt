@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import app.theme.AppTheme
 import co.touchlab.kermit.Logger
+import feature.ads.ShowInterstitialAd
 import feature.common.presentation.Intent
 import org.koin.compose.KoinContext
 
@@ -13,7 +14,7 @@ val OnIntentProvider = compositionLocalOf<OnIntentCallback> { {} }
 
 @Composable
 fun AppInit(
-    showInterstitialAd: () -> Boolean,
+    showInterstitialAd: ShowInterstitialAd,
     showBannerAd: (Boolean) -> Unit,
     bannerHeight: Int,
     privacyOptionsRequired: Boolean = false,

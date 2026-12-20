@@ -8,26 +8,39 @@ import platform.remoteconfig.RemoteConfigConstants.KEY_AD_INTERSTITIAL_MIN_INTER
 import platform.remoteconfig.RemoteConfigConstants.KEY_AD_INTERSTITIAL_RESULT_ENABLED
 import platform.remoteconfig.RemoteConfigConstants.KEY_AD_INTERSTITIAL_RESULT_PROB
 import kotlin.random.Random
+import kotlin.time.ComparableTimeMark
 import kotlin.time.TimeSource
+
+typealias ShowInterstitialAd = (onResult: (Boolean) -> Unit) -> Boolean
 
 class AdManager(
     private val config: RemoteConfigProvider
 ) {
     val configRevision = config.revision
     private var completedBouts = 0
-    private var lastInterstitial = TimeSource.Monotonic.markNow()
+    private var lastInterstitial: ComparableTimeMark? = null
+    private var interstitialPending = false
 
-    fun onBoutCompleted(show: () -> Boolean) {
+    fun onBoutCompleted(show: ShowInterstitialAd) {
         completedBouts++
         val interval = (config.getDouble(KEY_AD_INTERSTITIAL_MIN_INTERVAL_SECONDS)
             ?.takeIf { it.isFinite() } ?: 180.0)
             .coerceIn(180.0, 86400.0)
-        if (completedBouts < 2 || lastInterstitial.elapsedNow().inWholeSeconds < interval) return
+        if (completedBouts < 2 || interstitialPending ||
+            lastInterstitial?.elapsedNow()?.inWholeSeconds?.let { it < interval } == true
+        ) return
         if (!adsAreOn() || config.getBoolean(KEY_AD_INTERSTITIAL_RESULT_ENABLED) != true) return
         if (!enabledByProbability(KEY_AD_INTERSTITIAL_RESULT_PROB)) return
-        if (show()) {
-            completedBouts = 0
-            lastInterstitial = TimeSource.Monotonic.markNow()
+        interstitialPending = true
+        val started = show { shown ->
+            interstitialPending = false
+            if (shown) {
+                completedBouts = 0
+                lastInterstitial = TimeSource.Monotonic.markNow()
+            }
+        }
+        if (!started) {
+            interstitialPending = false
         }
     }
 
