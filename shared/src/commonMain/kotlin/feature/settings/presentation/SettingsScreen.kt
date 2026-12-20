@@ -14,7 +14,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -48,6 +47,8 @@ import sumo.shared.generated.resources.settings_music
 import sumo.shared.generated.resources.settings_music_description
 import sumo.shared.generated.resources.settings_privacy_policy
 import sumo.shared.generated.resources.settings_privacy_policy_description
+import sumo.shared.generated.resources.settings_privacy_options
+import sumo.shared.generated.resources.settings_privacy_options_description
 import sumo.shared.generated.resources.settings_reset_data
 import sumo.shared.generated.resources.settings_reset_data_description
 import sumo.shared.generated.resources.settings_sound
@@ -60,11 +61,9 @@ import sumo.shared.generated.resources.settings_vibrate_description
 @OptIn(ExperimentalMaterialApi::class)
 @Composable
 fun SettingsScreen(
-    showInterstitialAd: () -> Unit
+    privacyOptionsRequired: Boolean,
+    showPrivacyOptions: () -> Unit,
 ) {
-    LaunchedEffect(Unit) {
-        showInterstitialAd()
-    }
     val viewModel: SettingsViewModel = koinInject()
     val state by viewModel.state.collectAsState()
     val navigator = NavController.current
@@ -90,7 +89,9 @@ fun SettingsScreen(
 
     SettingsContent(
         state = state,
-        onIntent = viewModel::onIntent
+        onIntent = viewModel::onIntent,
+        privacyOptionsRequired = privacyOptionsRequired,
+        showPrivacyOptions = showPrivacyOptions,
     )
 }
 
@@ -98,7 +99,9 @@ fun SettingsScreen(
 @Composable
 fun SettingsContent(
     state: SettingsState,
-    onIntent: (Intent) -> Unit
+    onIntent: (Intent) -> Unit,
+    privacyOptionsRequired: Boolean = false,
+    showPrivacyOptions: () -> Unit = {},
 ) {
     Scaffold(
         containerColor = colorHomeDarkGreen,
@@ -226,6 +229,22 @@ fun SettingsContent(
                             )
                         }
                     )
+                }
+                if (privacyOptionsRequired) {
+                    item {
+                        HorizontalDivider(
+                            modifier = Modifier.fillMaxWidth(),
+                            thickness = 3.dp,
+                            color = colorHomeLightGreen
+                        )
+                    }
+                    item {
+                        TextPref(
+                            title = stringResource(Res.string.settings_privacy_options),
+                            summary = stringResource(Res.string.settings_privacy_options_description),
+                            onClick = showPrivacyOptions,
+                        )
+                    }
                 }
                 item {
                     HorizontalDivider(

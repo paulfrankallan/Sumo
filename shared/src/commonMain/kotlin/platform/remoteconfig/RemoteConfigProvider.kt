@@ -1,5 +1,7 @@
 package platform.remoteconfig
 
+import kotlinx.coroutines.flow.StateFlow
+
 // region Ads
 
 fun RemoteConfigProvider.getAdsEnabled(): Boolean {
@@ -22,6 +24,7 @@ fun RemoteConfigProvider.getDoubleOrDefault(key: String, fallback: Double = 0.0)
 
 @Suppress("EXPECT_ACTUAL_CLASSIFIERS_ARE_IN_BETA_WARNING")
 expect class RemoteConfigProvider {
+    val revision: StateFlow<Int>
     fun getDouble(key: String): Double?
     fun getBoolean(key: String): Boolean?
 }

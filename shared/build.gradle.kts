@@ -21,7 +21,11 @@ kotlin {
     
     android {
        namespace = "com.corbstech.sumo.shared"
-       compileSdk = libs.versions.android.compileSdk.get().toInt()
+       compileSdk {
+           version = release(libs.versions.android.compileSdk.get().toInt()) {
+               minorApiLevel = libs.versions.android.compileSdkMinor.get().toInt()
+           }
+       }
        minSdk = libs.versions.android.minSdk.get().toInt()
     
        compilerOptions {
@@ -38,6 +42,7 @@ kotlin {
     sourceSets {
         androidMain.dependencies {
             implementation(libs.androidx.activity.compose)
+            implementation(project.dependencies.platform(libs.firebase.bom))
             implementation(libs.firebase.analytics)
             implementation(libs.firebase.config)
             implementation(libs.firebase.crashlytics)

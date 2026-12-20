@@ -15,6 +15,8 @@
     <string name="settings_full_contact_description">Allow direct touch/drag control of Rikishi (when off, only joystick controls are allowed)</string>
     <string name="settings_privacy_policy">Privacy Policy</string>
     <string name="settings_privacy_policy_description">Opens Privacy Policy in external web browser</string>
+    <string name="settings_privacy_options">Privacy options</string>
+    <string name="settings_privacy_options_description">Manage your advertising privacy choices</string>
     <string name="settings_user_feedback">Feedback</string>
     <string name="settings_user_feedback_description">Suggest a feature or report a bug</string>
     <string name="settings_reset_data">Reset all data</string>

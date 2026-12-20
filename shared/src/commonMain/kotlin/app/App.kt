@@ -25,8 +25,10 @@ val LocalScreen = compositionLocalOf { Screen() }
 fun App(
     bannerHeight: Int = 0,
     navController: NavHostController = rememberNavController(),
-    showInterstitialAd: () -> Unit,
+    showInterstitialAd: () -> Boolean,
     showBannerAd: (Boolean) -> Unit,
+    privacyOptionsRequired: Boolean = false,
+    showPrivacyOptions: () -> Unit = {},
 ) {
     val screen = remember { mutableStateOf(Screen()) }
     Layout(
@@ -38,7 +40,9 @@ fun App(
                             AppNav(
                                 bannerHeight = bannerHeight,
                                 showInterstitialAd = showInterstitialAd,
-                                showBannerAd = showBannerAd
+                                showBannerAd = showBannerAd,
+                                privacyOptionsRequired = privacyOptionsRequired,
+                                showPrivacyOptions = showPrivacyOptions,
                             )
                         }
                     }

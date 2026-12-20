@@ -24,6 +24,7 @@ data class GameState(
     val playState: PlayState = PlayState.NEW,
     val isStartCeremonyVisible: Boolean = false,
     val gameOverAnimationPhase: GameOverAnimationPhase = GameOverAnimationPhase.NONE,
+    val completedBouts: Int = 0,
     val isTopPlayerReady: Boolean = false,
     val isBottomPlayerReady: Boolean = false,
     val ui: UI = UI(),

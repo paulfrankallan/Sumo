@@ -15,6 +15,9 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.paint
@@ -52,19 +55,32 @@ import sumo.shared.generated.resources.game_bg
 @OptIn(ExperimentalSettingsApi::class)
 @Composable
 fun GameScreen(
-    showInterstitialAd: () -> Unit
+    onBoutCompleted: () -> Unit,
 ) {
     val viewModel: GameViewModel = koinInject()
     val state by viewModel.state.collectAsState()
     val lifecycleOwner = LocalLifecycleOwner.current
     val resetThumbPositions by viewModel.resetThumbPositions
+    var handledBouts by remember { mutableIntStateOf(state.completedBouts) }
 
     val topJoystickState = rememberJoystickState()
     val bottomJoystickState = rememberJoystickState()
 
     LaunchedEffect(Unit) {
         viewModel.playHyoshigiFeedback()
-        showInterstitialAd()
+    }
+
+    LaunchedEffect(state.completedBouts) {
+        if (state.completedBouts > handledBouts) {
+            handledBouts = state.completedBouts
+            val current = viewModel.state.value
+            if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) &&
+                current.playState == PlayState.FINISHED &&
+                !current.isTopPlayerReady && !current.isBottomPlayerReady
+            ) {
+                onBoutCompleted()
+            }
+        }
     }
 
     DisposableEffect(lifecycleOwner) {

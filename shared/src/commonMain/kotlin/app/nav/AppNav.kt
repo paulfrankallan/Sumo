@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
@@ -38,22 +39,20 @@ val NavController = compositionLocalOf<NavHostController> { error("No NavControl
 @Composable
 fun AppNav(
     bannerHeight: Int = 0,
-    showInterstitialAd: () -> Unit,
-    showBannerAd: (Boolean) -> Unit
+    showInterstitialAd: () -> Boolean,
+    showBannerAd: (Boolean) -> Unit,
+    privacyOptionsRequired: Boolean,
+    showPrivacyOptions: () -> Unit,
 ) {
     val viewModel: AppNavViewModel = koinInject()
     val backStackEntry by NavController.current.currentBackStackEntryAsState()
+    val configRevision by viewModel.configRevision.collectAsState()
     val isBannerAdVisible = remember { mutableStateOf(false) }
-    val isInterstitialAdVisible = remember { mutableStateOf(false) }
-    val showInterstitial = {
-        if (isInterstitialAdVisible.value) {
-            showInterstitialAd()
-        }
-    }
     LaunchedEffect(backStackEntry?.destination?.route) {
         viewModel.onIntent(AppNavIntent.ScreenView(backStackEntry?.destination?.route))
+    }
+    LaunchedEffect(backStackEntry?.destination?.route, configRevision) {
         isBannerAdVisible.value = viewModel.isBannerAdVisibleForRoute(backStackEntry)
-        isInterstitialAdVisible.value = viewModel.isInterstitialAdVisibleForRoute(backStackEntry)
         showBannerAd(isBannerAdVisible.value)
     }
     NavHost(
@@ -64,34 +63,29 @@ fun AppNav(
             .fillMaxSize()
     ) {
         composable(route = HOME_SCREEN_ROUTE) {
-            HomeScreen(
-                showInterstitialAd = showInterstitial,
-            )
+            HomeScreen()
         }
         composable(
             route = PLAY_GAME_ROUTE,
             arguments = listOf(),
         ) { backStackEntry ->
             GameScreen(
-                showInterstitialAd = showInterstitial,
+                onBoutCompleted = { viewModel.onBoutCompleted(showInterstitialAd) },
             )
         }
         composable(route = SETTINGS_SCREEN_ROUTE) {
             SettingsScreen(
-                showInterstitialAd = showInterstitial
+                privacyOptionsRequired = privacyOptionsRequired,
+                showPrivacyOptions = showPrivacyOptions,
             )
         }
         composable(
             route = INSTRUCTIONS_SCREEN_ROUTE
         ) {
-            InstructionsScreen(
-                showInterstitialAd = showInterstitial
-            )
+            InstructionsScreen()
         }
         composable(route = USER_FEEDBACK_SCREEN_ROUTE) {
-            UserFeedbackScreen(
-                showInterstitialAd = showInterstitial
-            )
+            UserFeedbackScreen()
         }
     }
 }

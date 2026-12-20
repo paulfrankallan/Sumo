@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">Sumo</string>
+    <string name="privacy_options_error">Unable to open privacy options. Please try again.</string>
 </resources>

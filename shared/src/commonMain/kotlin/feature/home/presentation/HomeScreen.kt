@@ -40,9 +40,7 @@ import sumo.shared.generated.resources.start_btn_rip
 import sumo.shared.generated.resources.sumo_title
 
 @Composable
-fun HomeScreen(
-    showInterstitialAd: () -> Unit,
-) {
+fun HomeScreen() {
     val viewModel: HomeViewModel = koinInject()
     val state by viewModel.state.collectAsState()
 

@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import app.presentation.TopBar
@@ -17,12 +16,7 @@ import sumo.shared.generated.resources.Res
 import sumo.shared.generated.resources.instructions
 
 @Composable
-fun InstructionsScreen(
-    showInterstitialAd: () -> Unit,
-) {
-    LaunchedEffect(Unit) {
-        showInterstitialAd()
-    }
+fun InstructionsScreen() {
     InfoScreenContent()
 }
 

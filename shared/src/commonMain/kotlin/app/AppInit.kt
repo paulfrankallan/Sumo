@@ -13,9 +13,11 @@ val OnIntentProvider = compositionLocalOf<OnIntentCallback> { {} }
 
 @Composable
 fun AppInit(
-    showInterstitialAd: () -> Unit,
+    showInterstitialAd: () -> Boolean,
     showBannerAd: (Boolean) -> Unit,
     bannerHeight: Int,
+    privacyOptionsRequired: Boolean = false,
+    showPrivacyOptions: () -> Unit = {},
 ) {
     // Use a consistent tag so all debug output from the sound system is easy to filter.
     Logger.setTag("PFASOUND")
@@ -25,6 +27,8 @@ fun AppInit(
                 bannerHeight = bannerHeight,
                 showInterstitialAd = showInterstitialAd,
                 showBannerAd = showBannerAd,
+                privacyOptionsRequired = privacyOptionsRequired,
+                showPrivacyOptions = showPrivacyOptions,
             )
         }
     }

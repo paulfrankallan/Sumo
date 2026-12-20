@@ -29,7 +29,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -77,12 +76,7 @@ import sumo.shared.generated.resources.major
 @ExperimentalSettingsApi
 @ExperimentalMaterial3Api
 @Composable
-fun UserFeedbackScreen(
-    showInterstitialAd: () -> Unit,
-) {
-    LaunchedEffect(Unit) {
-        showInterstitialAd()
-    }
+fun UserFeedbackScreen() {
     val viewModel: UserFeedbackViewModel = koinInject()
 
     val font = FontFamily(Font(Res.font.major))

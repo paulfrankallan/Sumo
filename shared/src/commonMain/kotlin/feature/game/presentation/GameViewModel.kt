@@ -566,6 +566,7 @@ class GameViewModel(
                 playState = PlayState.FINISHED,
                 isStartCeremonyVisible = false,
                 gameOverAnimationPhase = GameOverAnimationPhase.NONE,
+                completedBouts = state.completedBouts + 1,
                 isTopPlayerReady = false,
                 isBottomPlayerReady = false,
                 topPlayer = Player(id = state.topPlayer.id, position = Position.TOP),
