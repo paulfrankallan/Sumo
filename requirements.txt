@@ -20,26 +20,11 @@ Referee Call	Romaji	Meaning
 勝負あり！	Shōbu ari!	"The match is decided!" (Shouted to signal the end of the bout)
 Shōbu atta! vs Shōbu ari!?
 
-
-Terms
-PhysicsEngine, GameLoop,
-Attacker, Defender
-Opponent
-
-TODO
-
 * Game Over Winner Scrim
 * jikan desu - translates to "it is time," shouted by the referee (gyoji) right before a bout begins.
 Jikan desu - translates to "it is time," shouted by the referee (gyoji) right before a bout begins.
 Te o tsuite - Put your hands down (Shouted to signal the start of the bout)
 Matta-nashi - No waiting (Shouted to signal the start of the bout)
-
-Game states: NEW, STARTING, IN_PROGRESS, FINISHED
-
-Plan:
-
-From HomeScreen tap the play button to go to the GameScreen.
-When the game screen loads it is in the NEW state.
 
 Make these changes:
 
@@ -47,11 +32,6 @@ In the NEW state:
  * Play ambient crowd noise.
  * The Rikishi should be at their respective sides of the Tawara, say 48dp from the edge.
  * The Rikishi are in the standing pose (rikishi_blue_standing.png and rikishi_red_standing.png).
-
-Currently the user interacts with the joystick to start the game.
-Change it to: When the player taps start button to start the game.
-
- * state changes to STARTING
 
  In the STARTING state:
 
@@ -61,24 +41,10 @@ Change it to: When the player taps start button to start the game.
  * Change Rikishi to crouching pose (rikishi_blue_crouching.png and rikishi_red_crouching.png).
  * Play 3 second Gunbai waving animation.
 
-
-* state changes to IN_PROGRESS - Game is active and gameplay input is accepted.
-
 In the IN_PROGRESS state:
 
 * Play the Hakkeyoi sound effect as it is implemented now; i.e. based on the Rikishi haven't moved enough rules.
 * Play Nokotta, nokotta sound effect when a Rikishi is injured after they are reset to signify that the match is still ongoing.
-
-
-In the DAMAGE_RESETTING  state:
-
- * Change Rikishi to damage pose (rikishi_blue_fall.png and rikishi_red_fall.png).
- *
-
-
-State changes to FINISHED when one of the Rikishi loses all of their health.
-
-* state changes to FINISHED
 
 In the FINISHED state:
 

@@ -1,10 +1,17 @@
 package feature.game.presentation.ui
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -12,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.platform.LocalDensity
@@ -20,6 +28,7 @@ import app.LocalScreen
 import feature.common.presentation.Intent
 import feature.game.domain.input.InputCommand
 import feature.game.domain.input.InputSource
+import feature.game.domain.input.PowerMove
 import feature.game.joystick.ui.state.JoystickState
 import feature.game.presentation.GameIntent
 import feature.game.presentation.GameState
@@ -34,6 +43,7 @@ import kotlin.math.PI
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
+import kotlin.math.sqrt
 import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
@@ -150,6 +160,7 @@ fun Dohyo(
         }
 
         GameOverBackgroundEffects(state = currentState.value)
+        PowerMoveEffects(state)
 
         Rikishi(
             thumbOffsetPosition = topThumbPosition,
@@ -243,6 +254,74 @@ fun Dohyo(
                 )
             }
             delay(JOYSTICK_TICK_MS.milliseconds)
+        }
+    }
+}
+
+@Composable
+private fun PowerMoveEffects(state: GameState) {
+    val move = state.activePowerMove ?: return
+    val attacker = if (state.powerMoveAttackerId == state.topPlayer.id) {
+        state.topRikishiPosition
+    } else {
+        state.bottomRikishiPosition
+    } ?: return
+    val defender = if (state.powerMoveAttackerId == state.topPlayer.id) {
+        state.bottomRikishiPosition
+    } else {
+        state.topRikishiPosition
+    } ?: return
+    val radius = state.rikishiRadius ?: return
+    val transition = rememberInfiniteTransition(label = "power move")
+    val pulse by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(360, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart,
+        ),
+        label = "power move pulse",
+    )
+    val color = if (state.powerMoveAttackerId == state.topPlayer.id) {
+        Color(0xFF49C7FF)
+    } else {
+        Color(0xFFFF795C)
+    }
+
+    Canvas(Modifier.fillMaxSize()) {
+        val delta = defender - attacker
+        val length = sqrt(delta.x * delta.x + delta.y * delta.y)
+        val direction = if (length > 0f) delta / length else Offset(0f, 1f)
+        val side = Offset(-direction.y, direction.x)
+        drawCircle(color.copy(alpha = 0.18f), radius * 1.5f, attacker)
+        drawCircle(
+            color = color.copy(alpha = 0.7f * (1f - pulse)),
+            radius = radius * (1.1f + pulse * 0.9f),
+            center = attacker,
+            style = Stroke(width = radius * 0.12f),
+        )
+        if (move == PowerMove.PULL) {
+            val arcRadius = radius * 1.8f
+            drawArc(
+                color = color.copy(alpha = 0.8f),
+                startAngle = pulse * 360f,
+                sweepAngle = 220f,
+                useCenter = false,
+                topLeft = attacker - Offset(arcRadius, arcRadius),
+                size = Size(arcRadius * 2f, arcRadius * 2f),
+                style = Stroke(width = radius * 0.1f, cap = StrokeCap.Round),
+            )
+        }
+        for (index in -1..1) {
+            val start = defender - direction * (radius * (1.3f + pulse * 0.7f)) +
+                side * (radius * index * 0.5f)
+            drawLine(
+                color = color.copy(alpha = 0.65f),
+                start = start,
+                end = start - direction * (radius * 0.8f),
+                strokeWidth = radius * 0.1f,
+                cap = StrokeCap.Round,
+            )
         }
     }
 }

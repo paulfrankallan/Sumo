@@ -219,6 +219,9 @@ class GameViewModel(
         disableAllPowerMoves()
         gyojiController.reset()
         gameLoop.stop()
+        _state.update { state ->
+            state.copy(activePowerMove = null, powerMoveAttackerId = null)
+        }
         clearWalkingAppearance()
         soundAndVibration.stopMusic(musicResourceId = RES_ID_MUSIC_3)
         soundAndVibration.stopGameFeedback()
@@ -259,9 +262,12 @@ class GameViewModel(
         ) {
             return
         }
+        if (!gameLoop.submitPowerMove(playerId, powerMove)) return
         showStandingPose(playerId)
         disablePowerMove(powerMove)
-        gameLoop.submitPowerMove(playerId, powerMove)
+        _state.update { state ->
+            state.copy(activePowerMove = powerMove, powerMoveAttackerId = playerId)
+        }
         scheduleNextPowerMove(powerMove)
     }
 
@@ -345,7 +351,9 @@ class GameViewModel(
 
         if (isTop) isTopResettingAfterDamage.value = true
         else isBottomResettingAfterDamage.value = true
-        _state.update { state -> applyDamage(state, player) }
+        _state.update { state ->
+            applyDamage(state, player).copy(activePowerMove = null, powerMoveAttackerId = null)
+        }
         hasVibratedSinceDamage = false
 
         if (state.value.isGameOver) {
@@ -896,8 +904,8 @@ private const val RIKISHI_WALK_DURATION_MILLIS = 1_000L
 private const val SHIKIRI_SEN_PAUSE_DURATION_MILLIS = 500L
 private const val CROUCH_DELAY_AFTER_TE_O_TSUITE_MILLIS = 2_000L
 private const val DAMAGE_RESET_DURATION_MILLIS = 3_000L
-private const val MATTA_NASHI_MIN_DELAY_MILLIS = 3_000L
-private const val MATTA_NASHI_MAX_DELAY_MILLIS = 13_000L
+private const val MATTA_NASHI_MIN_DELAY_MILLIS = 4_000L
+private const val MATTA_NASHI_MAX_DELAY_MILLIS = 15_000L
 
 internal fun randomPowerMoveDelayMillis(random: Random = Random.Default): Long =
     random.nextLong(
@@ -916,9 +924,15 @@ private fun GameState.withPowerMoveAppearance(
     pushLungingPlayerId: String?,
     pullAttackerId: String?,
 ): GameState {
-    if (isGameOver || playState != PlayState.IN_PROGRESS) return this
-
     val activeAttackerId = pullAttackerId ?: pushLungingPlayerId
+    val activeMove = when {
+        pullAttackerId != null -> PowerMove.PULL
+        pushLungingPlayerId != null -> PowerMove.PUSH
+        else -> null
+    }
+    if (isGameOver || playState != PlayState.IN_PROGRESS) {
+        return copy(activePowerMove = null, powerMoveAttackerId = null)
+    }
     val isTopPushing = touching || activeAttackerId == topPlayer.id
     val isBottomPushing = touching || activeAttackerId == bottomPlayer.id
     val updatedUi = ui.withRikishiImages(
@@ -926,7 +940,13 @@ private fun GameState.withPowerMoveAppearance(
         bottomIsPushing = isBottomPushing,
     )
 
-    return if (ui == updatedUi) this else copy(ui = updatedUi)
+    return if (ui == updatedUi && activePowerMove == activeMove &&
+        powerMoveAttackerId == activeAttackerId
+    ) this else copy(
+        ui = updatedUi,
+        activePowerMove = activeMove,
+        powerMoveAttackerId = activeAttackerId,
+    )
 }
 
 private fun UI.withRikishiImages(

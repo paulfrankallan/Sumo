@@ -147,7 +147,7 @@ fun GameScreenContent(
                     state = topJoystickState,
                     primaryColor = playerTwoColor,
                     accentColor = playerTwoColor,
-                    isPullPowerMoveEnabled = state.isPullPowerMoveEnabled,
+                    isPullPowerMoveEnabled = state.isPullPowerMoveEnabled && state.activePowerMove == null,
                     onPull = {
                         onIntent(
                             GameIntent.PowerMovePressed(
@@ -156,7 +156,7 @@ fun GameScreenContent(
                             )
                         )
                     },
-                    isPushPowerMoveEnabled = state.isPushPowerMoveEnabled,
+                    isPushPowerMoveEnabled = state.isPushPowerMoveEnabled && state.activePowerMove == null,
                     onPush = {
                         onIntent(
                             GameIntent.PowerMovePressed(
@@ -239,7 +239,7 @@ fun GameScreenContent(
                     state = bottomJoystickState,
                     primaryColor = playerOneColor,
                     accentColor = playerOneColor,
-                    isPullPowerMoveEnabled = state.isPullPowerMoveEnabled,
+                    isPullPowerMoveEnabled = state.isPullPowerMoveEnabled && state.activePowerMove == null,
                     onPull = {
                         onIntent(
                             GameIntent.PowerMovePressed(
@@ -248,7 +248,7 @@ fun GameScreenContent(
                             )
                         )
                     },
-                    isPushPowerMoveEnabled = state.isPushPowerMoveEnabled,
+                    isPushPowerMoveEnabled = state.isPushPowerMoveEnabled && state.activePowerMove == null,
                     onPush = {
                         onIntent(
                             GameIntent.PowerMovePressed(

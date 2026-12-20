@@ -8,6 +8,7 @@ import feature.game.domain.model.GameWorld
 import feature.game.domain.model.RikishiBody
 import feature.game.domain.physics.PhysicsEngine
 import feature.game.domain.physics.PhysicsEvent
+import feature.game.domain.physics.PhysicsResult
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.BufferOverflow
@@ -20,9 +21,6 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlin.math.acos
-import kotlin.math.cos
-import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.time.TimeSource
 
@@ -76,8 +74,8 @@ class GameLoop(
     private val inputTimeOrigin = TimeSource.Monotonic.markNow()
 
     private var loopJob: Job? = null
-    private var activePushLunge: PushLunge? = null
-    private var activePullAction: PullAction? = null
+    private var activePowerMove: PowerMoveAction? = null
+    private var powerMovePending = false
 
     // Player IDs whose DIRECT_DRAG commands should be discarded (set during damage reset,
     // cleared when the drag gesture ends so the position can't be pushed back immediately).
@@ -101,9 +99,19 @@ class GameLoop(
         )
     }
 
-    /** Queues a one-shot [powerMove] for [playerId] to apply on the next physics frame. */
-    fun submitPowerMove(playerId: String, powerMove: PowerMove) {
-        powerMoveChannel.trySend(PowerMoveCommand(playerId, powerMove))
+    /** Reserves a one-shot move; a move already in progress cannot be interrupted. */
+    fun submitPowerMove(playerId: String, powerMove: PowerMove): Boolean {
+        val world = _worldState.value ?: return false
+        if (
+            loopJob?.isActive != true || powerMovePending || activePowerMove != null ||
+            powerMoveParticipants(world, playerId) == null
+        ) return false
+        powerMovePending = true
+        if (powerMoveChannel.trySend(PowerMoveCommand(playerId, powerMove)).isFailure) {
+            powerMovePending = false
+            return false
+        }
+        return true
     }
 
     /**
@@ -113,8 +121,7 @@ class GameLoop(
     fun start(initialWorld: GameWorld, scope: CoroutineScope) {
         loopJob?.cancel()
         dragBlockedPlayers.clear()
-        clearPushLunge()
-        clearPullAction()
+        clearPowerMove()
         clearRapidTapPower()
         drainRapidTapChannel()
         drainPowerMoveChannel()
@@ -128,68 +135,25 @@ class GameLoop(
                 val commands = drainInputChannel()
                 val rapidTaps = drainRapidTapChannel()
                 drainPowerMoveChannel().forEach { command ->
-                    when (command.powerMove) {
-                        PowerMove.PUSH -> startPushLunge(world, command.playerId)
-                        PowerMove.PULL -> startPullAction(world, command.playerId)
-                    }
+                    startPowerMove(world, command)
                 }
-                val blockedPlayerIds = mutableSetOf<String>()
-                // A power move owns both Rikishi until its final physics tick.
-                activePushLunge?.let { lunge ->
-                    blockedPlayerIds += lunge.playerId
-                    blockedPlayerIds += lunge.opponentId
-                }
-                activePullAction?.let { action ->
-                    blockedPlayerIds += action.attackerId
-                    blockedPlayerIds += action.defenderId
-                }
-                val frameCommands = commands
-                    .filterNot { it.playerId in blockedPlayerIds }
-                    .toMutableList()
-                if (activePushLunge == null && activePullAction == null) {
-                    recordRapidTaps(world, rapidTaps)
-                    frameCommands += rapidTapForceCommands(world)
+                val action = activePowerMove
+                val result = if (action != null) {
+                    advancePowerMove(world, action)
                 } else {
-                    clearRapidTapPower()
+                    recordRapidTaps(world, rapidTaps)
+                    physics.step(world, commands + rapidTapForceCommands(world))
                 }
-                activePushLunge?.let { lunge ->
-                    frameCommands += InputCommand(
-                        playerId = lunge.playerId,
-                        velocityVector = lunge.velocityPerTick,
-                        source = InputSource.POWER_MOVE,
-                    )
-                }
-                (activePullAction as? PullAction.Lunge)?.let { lunge ->
-                    frameCommands += InputCommand(
-                        playerId = lunge.attackerId,
-                        velocityVector = lunge.velocityPerTick,
-                        source = InputSource.POWER_MOVE,
-                    )
-                }
-                (activePullAction as? PullAction.Turn)?.let { turn ->
-                    pullTurnMovement(world, turn)?.let { movement ->
-                        frameCommands += InputCommand(
-                            playerId = turn.defenderId,
-                            velocityVector = movement,
-                            source = InputSource.POWER_MOVE,
-                        )
-                    }
-                }
-                val result = physics.step(world, frameCommands)
                 world = result.world
                 _worldState.value = world
                 _worldFrames.emit(world)
-                result.events.forEach { _physicsEvents.tryEmit(it) }
+                result.events.forEach { _physicsEvents.emit(it) }
                 if (result.events.any { it is PhysicsEvent.BoundaryViolation }) {
-                    clearPushLunge()
-                    clearPullAction()
                     clearRapidTapPower()
-                } else {
-                    if (!areRikishiInContact(world.topRikishi, world.bottomRikishi)) {
-                        clearRapidTapPower()
-                    }
-                    advancePushLunge()
-                    advancePullAction(world)
+                } else if (activePowerMove == null &&
+                    !areRikishiInContact(world.topRikishi, world.bottomRikishi)
+                ) {
+                    clearRapidTapPower()
                 }
                 val elapsedMs = frameStart.elapsedNow().inWholeMilliseconds
                 val remaining = tickMs - elapsedMs
@@ -205,8 +169,7 @@ class GameLoop(
         drainInputChannel()
         drainRapidTapChannel()
         drainPowerMoveChannel()
-        clearPushLunge()
-        clearPullAction()
+        clearPowerMove()
         clearRapidTapPower()
         dragBlockedPlayers.clear()
     }
@@ -219,8 +182,7 @@ class GameLoop(
         drainInputChannel() // discard stale commands
         drainRapidTapChannel()
         drainPowerMoveChannel()
-        clearPushLunge()
-        clearPullAction()
+        clearPowerMove()
         clearRapidTapPower()
         _worldState.value = newWorld
     }
@@ -396,289 +358,127 @@ class GameLoop(
         rapidTapStateByPlayer.clear()
     }
 
-    private fun startPushLunge(world: GameWorld, playerId: String) {
-        if (activePushLunge != null || activePullAction != null) return
-
-        val (pusher, opponent, fallbackDirection) = when (playerId) {
-            world.topRikishi.id -> Triple(
-                world.topRikishi,
-                world.bottomRikishi,
-                Offset(0f, 1f),
-            )
-            world.bottomRikishi.id -> Triple(
-                world.bottomRikishi,
-                world.topRikishi,
-                Offset(0f, -1f),
-            )
-            else -> return
-        }
-        val directionX = opponent.position.x - pusher.position.x
-        val directionY = opponent.position.y - pusher.position.y
-        val directionLength = sqrt(directionX * directionX + directionY * directionY)
-        val direction = if (directionLength > 0f) {
-            Offset(directionX / directionLength, directionY / directionLength)
-        } else {
-            fallbackDirection
-        }
-        val distanceToEdge = distanceToArenaEdge(
-            position = pusher.position,
-            radius = pusher.radius,
-            direction = direction,
-            world = world,
-        )
-        val gapToOpponent = (directionLength - pusher.radius - opponent.radius)
-            .coerceAtLeast(0f)
-        val approachDistance = gapToOpponent.coerceAtMost(
-            (pusher.radius + opponent.radius) * PUSH_APPROACH_DISTANCE_RATIO,
-        )
-        val lungeDistance = minOf(
-            distanceToEdge * PUSH_LUNGE_DISTANCE_RATIO + approachDistance,
-            distanceToEdge * PUSH_MAX_EDGE_DISTANCE_RATIO,
-        )
-        if (lungeDistance <= 0f) return
-
-        activePushLunge = PushLunge(
-            playerId = playerId,
-            opponentId = opponent.id,
-            velocityPerTick = Offset(
-                x = direction.x * lungeDistance / PUSH_LUNGE_TICK_COUNT,
-                y = direction.y * lungeDistance / PUSH_LUNGE_TICK_COUNT,
-            ),
-            ticksRemaining = PUSH_LUNGE_TICK_COUNT,
-        )
-        clearRapidTapPower()
-        _activePushLungePlayerId.value = playerId
-    }
-
-    private fun distanceToArenaEdge(
-        position: Offset,
-        radius: Float,
-        direction: Offset,
-        world: GameWorld,
-    ): Float {
-        val safeArenaRadius = (world.arena.radius - radius).coerceAtLeast(0f)
-        val fromCentreX = position.x - world.arena.centre.x
-        val fromCentreY = position.y - world.arena.centre.y
-        val projectedDistance = fromCentreX * direction.x + fromCentreY * direction.y
-        val distanceToBoundarySquared =
-            safeArenaRadius * safeArenaRadius -
-                fromCentreX * fromCentreX -
-                fromCentreY * fromCentreY +
-                projectedDistance * projectedDistance
-        if (distanceToBoundarySquared <= 0f) return 0f
-
-        return (-projectedDistance + sqrt(distanceToBoundarySquared)).coerceAtLeast(0f)
-    }
-
-    private fun advancePushLunge() {
-        val lunge = activePushLunge ?: return
-        if (lunge.ticksRemaining <= 1) {
-            clearPushLunge()
-        } else {
-            activePushLunge = lunge.copy(ticksRemaining = lunge.ticksRemaining - 1)
-        }
-    }
-
-    private fun clearPushLunge() {
-        activePushLunge = null
-        _activePushLungePlayerId.value = null
-    }
-
-    private fun startPullAction(world: GameWorld, playerId: String) {
-        if (activePushLunge != null || activePullAction != null) return
-
-        val (attacker, defender) = powerMoveParticipants(world, playerId) ?: return
-        val contactDistance = attacker.radius + defender.radius
-        val distance = distanceBetween(attacker.position, defender.position)
-        val canReachDefender = distance <= contactDistance * PULL_REACH_MULTIPLIER
-
-        if (areRikishiInContact(attacker, defender)) {
-            if (!startPullTurn(world, playerId, defender.id)) {
-                startFailedPullLunge(
-                    world = world,
-                    attacker = attacker,
-                    defender = defender,
-                )
-            }
-            clearRapidTapPower()
-            return
-        }
-
-        val direction = Offset(
-            x = (defender.position.x - attacker.position.x) / distance,
-            y = (defender.position.y - attacker.position.y) / distance,
-        )
-        val lungeDistance = minOf(
-            distance - contactDistance,
-            contactDistance,
-        )
-        activePullAction = PullAction.Lunge(
-            attackerId = playerId,
-            defenderId = defender.id,
-            shouldAttemptTurn = canReachDefender,
-            velocityPerTick = Offset(
-                x = direction.x * lungeDistance / PULL_LUNGE_TICK_COUNT,
-                y = direction.y * lungeDistance / PULL_LUNGE_TICK_COUNT,
-            ),
-            ticksRemaining = PULL_LUNGE_TICK_COUNT,
-        )
-        clearRapidTapPower()
-    }
-
-    private fun advancePullAction(world: GameWorld) {
-        when (val action = activePullAction) {
-            is PullAction.Lunge -> {
-                if (action.shouldAttemptTurn && arePullingRikishiInContact(world, action)) {
-                    if (!startPullTurn(world, action.attackerId, action.defenderId)) {
-                        val (attacker, defender) = powerMoveParticipants(world, action.attackerId)
-                            ?: return clearPullAction()
-                        startFailedPullLunge(world, attacker, defender)
-                    }
-                } else if (action.ticksRemaining <= 1) {
-                    clearPullAction()
-                } else {
-                    activePullAction = action.copy(ticksRemaining = action.ticksRemaining - 1)
-                }
-            }
-            is PullAction.Turn -> {
-                if (action.ticksRemaining <= 1) {
-                    clearPullAction()
-                } else {
-                    activePullAction = action.copy(ticksRemaining = action.ticksRemaining - 1)
-                }
-            }
-            null -> Unit
-        }
-    }
-
-    private fun startFailedPullLunge(
-        world: GameWorld,
-        attacker: RikishiBody,
-        defender: RikishiBody,
-    ) {
-        val distance = distanceBetween(attacker.position, defender.position)
-        val direction = if (distance > 0f) {
-            Offset(
-                x = (defender.position.x - attacker.position.x) / distance,
-                y = (defender.position.y - attacker.position.y) / distance,
-            )
+    private fun startPowerMove(world: GameWorld, command: PowerMoveCommand) {
+        powerMovePending = false
+        val (attacker, defender) = powerMoveParticipants(world, command.playerId) ?: return
+        val separation = distanceBetween(attacker.position, defender.position)
+        val direction = if (separation > 0f) {
+            (defender.position - attacker.position) / separation
         } else if (attacker.id == world.topRikishi.id) {
             Offset(0f, 1f)
         } else {
             Offset(0f, -1f)
         }
-        val lungeDistance = (attacker.radius + defender.radius) *
-            PULL_FAILED_CONTACT_LUNGE_DISTANCE_RATIO
-
-        activePullAction = PullAction.Lunge(
+        val contactDistance = attacker.radius + defender.radius
+        val approach = attacker.position + direction * (separation - contactDistance).coerceAtLeast(0f)
+        val defenderTarget: Offset
+        val attackerTarget: Offset
+        val control: Offset
+        if (command.powerMove == PowerMove.PUSH) {
+            val fromCentre = defender.position - world.arena.centre
+            val safeRadius = (world.arena.radius - defender.radius).coerceAtLeast(0f)
+            val projection = fromCentre.x * direction.x + fromCentre.y * direction.y
+            val discriminant = (safeRadius * safeRadius -
+                fromCentre.x * fromCentre.x - fromCentre.y * fromCentre.y +
+                projection * projection).coerceAtLeast(0f)
+            val distance = (-projection + sqrt(discriminant)).coerceAtLeast(0f)
+            defenderTarget = defender.position + direction * (distance + POWER_MOVE_EDGE_OVERSHOOT)
+            attackerTarget = insideArena(defenderTarget - direction * contactDistance, attacker.radius, world)
+            control = defender.position
+        } else {
+            val fromCentre = approach - world.arena.centre
+            val centreDistance = distanceBetween(approach, world.arena.centre)
+            val outward = if (centreDistance > 0f) fromCentre / centreDistance else direction * -1f
+            defenderTarget = world.arena.centre +
+                outward * ((world.arena.radius - defender.radius).coerceAtLeast(0f) + POWER_MOVE_EDGE_OVERSHOOT)
+            attackerTarget = insideArena(defenderTarget - outward * contactDistance, attacker.radius, world)
+            val side = Offset(-outward.y, outward.x)
+            val sideSign = if ((defender.position.x - approach.x) * side.x +
+                (defender.position.y - approach.y) * side.y >= 0f
+            ) 1f else -1f
+            control = insideArena(approach + side * (contactDistance * sideSign), defender.radius, world)
+        }
+        activePowerMove = PowerMoveAction(
+            move = command.powerMove,
             attackerId = attacker.id,
             defenderId = defender.id,
-            shouldAttemptTurn = false,
-            velocityPerTick = Offset(
-                x = direction.x * lungeDistance / PULL_LUNGE_TICK_COUNT,
-                y = direction.y * lungeDistance / PULL_LUNGE_TICK_COUNT,
-            ),
-            ticksRemaining = PULL_LUNGE_TICK_COUNT,
+            attackerStart = attacker.position,
+            defenderStart = defender.position,
+            approach = approach,
+            attackerTarget = attackerTarget,
+            defenderTarget = defenderTarget,
+            control = control,
         )
-    }
-
-    private fun startPullTurn(
-        world: GameWorld,
-        attackerId: String,
-        defenderId: String,
-    ): Boolean {
-        val (attacker, defender) = powerMoveParticipants(world, attackerId) ?: return false
-        if (defender.id != defenderId) return false
-
-        val defenderRelativeToAttacker = Offset(
-            x = defender.position.x - attacker.position.x,
-            y = defender.position.y - attacker.position.y,
-        )
-        val defenderDistanceFromAttacker = distanceBetween(
-            attacker.position,
-            defender.position,
-        )
-        if (defenderDistanceFromAttacker == 0f) return false
-
-        val attackerFromCentre = Offset(
-            x = attacker.position.x - world.arena.centre.x,
-            y = attacker.position.y - world.arena.centre.y,
-        )
-        val attackerDistanceFromCentre = distanceBetween(
-            attacker.position,
-            world.arena.centre,
-        )
-        if (attackerDistanceFromCentre == 0f) return false
-
-        val optimalDefenderRelativePosition = Offset(
-            x = attackerFromCentre.x / attackerDistanceFromCentre * defenderDistanceFromAttacker,
-            y = attackerFromCentre.y / attackerDistanceFromCentre * defenderDistanceFromAttacker,
-        )
-        val currentDefenderDistanceFromCentre = distanceBetween(
-            defender.position,
-            world.arena.centre,
-        )
-        val optimalDefenderPosition = attacker.position + optimalDefenderRelativePosition
-        val optimalDefenderDistanceFromCentre = distanceBetween(
-            optimalDefenderPosition,
-            world.arena.centre,
-        )
-        if (
-            optimalDefenderDistanceFromCentre <=
-                currentDefenderDistanceFromCentre + PULL_MIN_EDGE_GAIN
-        ) {
-            return false
+        clearRapidTapPower()
+        when (command.powerMove) {
+            PowerMove.PUSH -> _activePushLungePlayerId.value = attacker.id
+            PowerMove.PULL -> _activePullPlayerId.value = attacker.id
         }
+    }
 
-        val normalizedDot = (
-            defenderRelativeToAttacker.x * optimalDefenderRelativePosition.x +
-                defenderRelativeToAttacker.y * optimalDefenderRelativePosition.y
-            ) / (defenderDistanceFromAttacker * defenderDistanceFromAttacker)
-        val turnRadians = acos(normalizedDot.coerceIn(-1f, 1f).toDouble()).toFloat()
-        if (turnRadians < PULL_MIN_TURN_RADIANS) return false
-
-        val crossProduct =
-            defenderRelativeToAttacker.x * optimalDefenderRelativePosition.y -
-                defenderRelativeToAttacker.y * optimalDefenderRelativePosition.x
-        val turnDirection = when {
-            crossProduct > 0f -> 1f
-            crossProduct < 0f -> -1f
-            defenderRelativeToAttacker.x >= 0f -> 1f
-            else -> -1f
+    private fun advancePowerMove(world: GameWorld, action: PowerMoveAction): PhysicsResult {
+        val (attacker, defender) = powerMoveParticipants(world, action.attackerId)
+            ?: return PhysicsResult(world, emptyList())
+        val tick = (action.tick + 1).coerceAtMost(POWER_MOVE_TOTAL_TICKS)
+        val approachProgress = smoothProgress(tick.toFloat() / POWER_MOVE_APPROACH_TICKS)
+        val throwProgress = smoothProgress(
+            (tick - POWER_MOVE_APPROACH_TICKS).toFloat() /
+                (POWER_MOVE_TOTAL_TICKS - POWER_MOVE_APPROACH_TICKS),
+        )
+        val attackerPosition = if (tick <= POWER_MOVE_APPROACH_TICKS) {
+            interpolate(action.attackerStart, action.approach, approachProgress)
+        } else {
+            interpolate(action.approach, action.attackerTarget, throwProgress)
         }
-        activePullAction = PullAction.Turn(
-            attackerId = attackerId,
-            defenderId = defenderId,
-            radiansPerTick = turnDirection * turnRadians / PULL_TURN_TICK_COUNT,
-            ticksRemaining = PULL_TURN_TICK_COUNT,
-        )
-        _activePullPlayerId.value = attackerId
-        return true
+        val defenderPosition = if (action.move == PowerMove.PULL) {
+            val first = interpolate(action.defenderStart, action.control, throwProgress)
+            val second = interpolate(action.control, action.defenderTarget, throwProgress)
+            interpolate(first, second, throwProgress)
+        } else {
+            interpolate(action.defenderStart, action.defenderTarget, throwProgress)
+        }
+        val movedAttacker = attacker.copy(position = attackerPosition)
+        val movedDefender = defender.copy(position = defenderPosition)
+        val movedWorld = if (attacker.id == world.topRikishi.id) {
+            world.copy(topRikishi = movedAttacker, bottomRikishi = movedDefender)
+        } else {
+            world.copy(topRikishi = movedDefender, bottomRikishi = movedAttacker)
+        }
+        activePowerMove = action.copy(tick = tick)
+        val events = when {
+            tick == POWER_MOVE_TOTAL_TICKS && action.tick < tick ->
+                listOf(PhysicsEvent.BoundaryViolation(action.defenderId))
+            tick == POWER_MOVE_APPROACH_TICKS ->
+                listOf(PhysicsEvent.RikishiCollision(action.attackerId, action.defenderId))
+            else -> emptyList()
+        }
+        return PhysicsResult(movedWorld, events)
     }
 
-    private fun pullTurnMovement(world: GameWorld, turn: PullAction.Turn): Offset? {
-        val (attacker, defender) = powerMoveParticipants(world, turn.attackerId) ?: return null
-        if (defender.id != turn.defenderId) return null
-
-        val defenderRelativeToAttacker = Offset(
-            x = defender.position.x - attacker.position.x,
-            y = defender.position.y - attacker.position.y,
-        )
-        val rotatedRelativePosition = rotate(
-            offset = defenderRelativeToAttacker,
-            radians = turn.radiansPerTick,
-        )
-        return rotatedRelativePosition - defenderRelativeToAttacker
+    private fun insideArena(position: Offset, radius: Float, world: GameWorld): Offset {
+        val fromCentre = position - world.arena.centre
+        val distance = distanceBetween(position, world.arena.centre)
+        val safeRadius = (world.arena.radius - radius - POWER_MOVE_EDGE_OVERSHOOT).coerceAtLeast(0f)
+        return if (distance > safeRadius && distance > 0f) {
+            world.arena.centre + fromCentre * (safeRadius / distance)
+        } else {
+            position
+        }
     }
 
-    private fun arePullingRikishiInContact(
-        world: GameWorld,
-        action: PullAction.Lunge,
-    ): Boolean {
-        val (attacker, defender) = powerMoveParticipants(world, action.attackerId) ?: return false
-        if (defender.id != action.defenderId) return false
+    private fun interpolate(start: Offset, end: Offset, progress: Float): Offset =
+        start + (end - start) * progress
 
-        return areRikishiInContact(attacker, defender)
+    private fun smoothProgress(progress: Float): Float {
+        val p = progress.coerceIn(0f, 1f)
+        return p * p * (3f - 2f * p)
+    }
+
+    private fun clearPowerMove() {
+        powerMovePending = false
+        activePowerMove = null
+        _activePushLungePlayerId.value = null
+        _activePullPlayerId.value = null
     }
 
     private fun powerMoveParticipants(
@@ -701,20 +501,6 @@ class GameLoop(
         distanceBetween(first.position, second.position) <=
             first.radius + second.radius + RIKISHI_CONTACT_TOLERANCE
 
-    private fun rotate(offset: Offset, radians: Float): Offset {
-        val cosine = cos(radians.toDouble()).toFloat()
-        val sine = sin(radians.toDouble()).toFloat()
-        return Offset(
-            x = offset.x * cosine - offset.y * sine,
-            y = offset.x * sine + offset.y * cosine,
-        )
-    }
-
-    private fun clearPullAction() {
-        activePullAction = null
-        _activePullPlayerId.value = null
-    }
-
     private data class PowerMoveCommand(
         val playerId: String,
         val powerMove: PowerMove,
@@ -731,47 +517,25 @@ class GameLoop(
         val intervalsMillis: MutableList<Long> = mutableListOf(),
     )
 
-    private data class PushLunge(
-        val playerId: String,
-        val opponentId: String,
-        val velocityPerTick: Offset,
-        val ticksRemaining: Int,
+    private data class PowerMoveAction(
+        val move: PowerMove,
+        val attackerId: String,
+        val defenderId: String,
+        val attackerStart: Offset,
+        val defenderStart: Offset,
+        val approach: Offset,
+        val attackerTarget: Offset,
+        val defenderTarget: Offset,
+        val control: Offset,
+        val tick: Int = 0,
     )
-
-    private sealed class PullAction {
-        abstract val attackerId: String
-        abstract val defenderId: String
-
-        data class Lunge(
-            override val attackerId: String,
-            override val defenderId: String,
-            val shouldAttemptTurn: Boolean,
-            val velocityPerTick: Offset,
-            val ticksRemaining: Int,
-        ) : PullAction()
-
-        data class Turn(
-            override val attackerId: String,
-            override val defenderId: String,
-            val radiansPerTick: Float,
-            val ticksRemaining: Int,
-        ) : PullAction()
-    }
 
     companion object {
         const val TICK_MS = 16L  // ~60 Hz
-        private const val PUSH_LUNGE_TICK_COUNT = 18
-        private const val PUSH_LUNGE_DISTANCE_RATIO = 0.6f
-        private const val PUSH_APPROACH_DISTANCE_RATIO = 0.5f
-        private const val PUSH_MAX_EDGE_DISTANCE_RATIO = 0.9f
-        // Two rikishi widths is the maximum distance from which a pull can connect.
-        private const val PULL_REACH_MULTIPLIER = 2f
+        private const val POWER_MOVE_APPROACH_TICKS = 12
+        private const val POWER_MOVE_TOTAL_TICKS = 42
+        private const val POWER_MOVE_EDGE_OVERSHOOT = 1f
         private const val RIKISHI_CONTACT_TOLERANCE = 1f
-        private const val PULL_LUNGE_TICK_COUNT = 12
-        private const val PULL_TURN_TICK_COUNT = 20
-        private const val PULL_FAILED_CONTACT_LUNGE_DISTANCE_RATIO = 0.6f
-        private const val PULL_MIN_EDGE_GAIN = 1f
-        private const val PULL_MIN_TURN_RADIANS = 0.017453292f
         private const val RAPID_TAP_STREAK_GAP_MILLIS = 500L
         private const val RAPID_TAP_FORCE_TIMEOUT_MILLIS = 300L
         private const val RAPID_TAP_RATE_SAMPLE_COUNT = 5

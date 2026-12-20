@@ -38,6 +38,8 @@ data class GameState(
     val isPushPowerMoveEnabled: Boolean = false,
     /** Whether either player may claim the shared pull power move. */
     val isPullPowerMoveEnabled: Boolean = false,
+    val activePowerMove: PowerMove? = null,
+    val powerMoveAttackerId: String? = null,
 ) : ViewState {
     val isGameOver: Boolean
         get() = gameOverResult != null
