@@ -56,8 +56,8 @@ android {
         applicationId = "com.corbstech.sumo"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 1003
-        versionName = "1.0.0.3"
+        versionCode = 1010
+        versionName = "1.0.1.0"
     }
     packaging {
         resources {
