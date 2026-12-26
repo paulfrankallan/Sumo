@@ -9,6 +9,11 @@
     
     <!-- Game Screens -->
     <string name="screen_settings">Settings</string>
+    <string name="game_mode">GAME MODE</string>
+    <string name="game_mode_single">JUST FIGHT</string>
+    <string name="game_mode_three">FIRST TO 3</string>
+    <string name="game_mode_five">FIRST TO 5</string>
+    <string name="play">Play</string>
 
     <!-- Settings Screen -->
     <string name="settings_vibrate">Vibrate</string>
@@ -54,6 +59,6 @@
     <string name="instructions_getting_started">Sumo is a local two-player game played on one device. Blue plays from the top of the screen and red plays from the bottom. Both players tap READY, then wait for the rikishi to reach the starting lines and the bout to begin.</string>
     <string name="instructions_movement">Move the joystick on your side to guide your rikishi around the dohyō. When the rikishi are touching, rapidly tap the joystick towards your opponent for extra pushing force.\n\nIf Full Contact is enabled in Settings, you can also touch and drag your rikishi directly.</string>
     <string name="instructions_power_moves">The Push and Pull buttons beside each joystick light up at random during a bout. Each move is shared: the first player to tap an available button claims it. Used moves become available again after a delay.\n\nPush drives your opponent straight towards the edge. Pull turns your opponent around you towards the edge. Your rikishi automatically approaches the opponent, so you do not need to be touching first. Both moves send the opponent into the tawara and damage their health.</string>
-    <string name="instructions_winning">The tawara is the ring boundary. A rikishi loses health when they touch or cross it, even if they move there themselves. Each hit removes one tenth of their health.\n\nAfter a non-final hit, both rikishi return to the Shikiri-sen (starting lines) and the bout continues. Empty your opponent's health bar to win. After the result ceremony, both players can tap READY for the next bout.</string>
+    <string name="instructions_winning">The tawara is the ring boundary. A rikishi loses health when they touch or cross it, even if they move there themselves. Each hit removes one tenth of their health.\n\nAfter a non-final hit, both rikishi return to the Shikiri-sen (starting lines) and the bout continues. Empty your opponent's health bar to win. After the result ceremony, both players can tap READY for the next bout.\n\nChoose Just Fight, First to 3 or First to 5 on the home screen. In the longer modes, each win fills a gem from your end of the shared row. Once the row is full, a win replaces an opponent's gem. Control every gem to win the tournament.</string>
     
 </resources>

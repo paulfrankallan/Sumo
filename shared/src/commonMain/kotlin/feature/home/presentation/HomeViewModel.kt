@@ -17,6 +17,7 @@ class HomeViewModel(
         _state.update { state ->
             state.copy(
                 musicOn = repository.isMusicOn(),
+                gameMode = repository.gameMode(),
             )
         }
     }
@@ -24,6 +25,7 @@ class HomeViewModel(
     override fun onIntent(intent: Intent) {
         when (intent) {
             is HomeIntent.StartMusic -> {
+                _state.update { it.copy(gameMode = repository.gameMode()) }
                 if (repository.isMusicOn()) {
                     soundAndVibration.startMusic(musicResourceId = RES_ID_HOME_LOOP)
                 }
@@ -43,6 +45,10 @@ class HomeViewModel(
                 _state.update { state ->
                     state.copy(musicOn = musicOn)
                 }
+            }
+            is HomeIntent.SelectGameMode -> {
+                repository.setGameMode(intent.mode)
+                _state.update { it.copy(gameMode = intent.mode) }
             }
         }
     }

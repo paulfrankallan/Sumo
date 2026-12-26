@@ -4,6 +4,7 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.geometry.Offset
 import app.sound.SoundAndVibrationFeedback
+import com.russhwolf.settings.ExperimentalSettingsApi
 import feature.common.events.GameOverEvent
 import feature.common.model.Position
 import feature.common.presentation.CMViewModel
@@ -20,6 +21,7 @@ import feature.game.domain.physics.PhysicsEvent
 import feature.game.domain.usecase.ApplyDamage
 import feature.game.domain.usecase.UpdatePlayState
 import feature.game.presentation.model.Player
+import feature.settings.data.PrefsRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -43,10 +45,12 @@ import kotlin.random.Random
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeSource
 
+@OptIn(ExperimentalSettingsApi::class)
 class GameViewModel(
     private val applyDamage: ApplyDamage,
     private val updatePlayState: UpdatePlayState,
     private val soundAndVibration: SoundAndVibrationFeedback,
+    private val preferences: PrefsRepository,
     val gameLoop: GameLoop = GameLoop(),
 ) : CMViewModel<GameState, Intent>() {
     private var startCeremonyJob: Job? = null
@@ -455,12 +459,13 @@ class GameViewModel(
     }
 
     private fun startGameOverAnimation() {
+        if (state.value.gameOverAnimationPhase.isActive || state.value.tournamentResults != null) return
         stopGameActivity()
         if (!state.value.isGameOver) return
 
         val session = gameSession.value
         _state.update { state ->
-            state.copy(
+            state.withTournamentWin().copy(
                 playState = PlayState.FINISHED,
                 isStartCeremonyVisible = false,
                 gameOverAnimationPhase = GameOverAnimationPhase.DECISIVE_MOMENT,
@@ -493,6 +498,29 @@ class GameViewModel(
 
             delay(GameCeremonyTimings.GAME_OVER_RESULT_REVEAL_DURATION_MILLIS.milliseconds)
             if (!advanceGameOverAnimation(session, GameOverAnimationPhase.SETTLING)) {
+                return@launch
+            }
+
+            val current = state.value
+            val champion = when {
+                current.topTournamentWins >= current.gameMode.stoneCount -> Position.TOP
+                current.bottomTournamentWins >= current.gameMode.stoneCount -> Position.BOTTOM
+                else -> null
+            }
+            if (champion != null) {
+                delay(TOURNAMENT_RESULT_SETTLING_MILLIS.milliseconds)
+                if (!isGameOverAnimationActive(session)) return@launch
+                _state.update {
+                    it.copy(
+                        tournamentResults = TournamentResults(
+                            topWins = it.topTournamentWins,
+                            bottomWins = it.bottomTournamentWins,
+                            champion = champion,
+                            gameMode = it.gameMode,
+                        ),
+                    )
+                }
+                gameOverAnimationJob = null
                 return@launch
             }
 
@@ -581,6 +609,33 @@ class GameViewModel(
         triggerResetThumbPositions()
         soundAndVibration.stopGameFeedback(keepCrowdWin = true)
         gameOverAnimationJob = null
+    }
+
+    private fun resetTournament() {
+        val resetWorld = newStateWorld(state.value)
+        _state.update { state ->
+            state.copy(
+                gameId = randomUUID(),
+                events = state.events.filterNot { it is GameOverEvent },
+                gameOverResult = null,
+                playState = PlayState.FINISHED,
+                isStartCeremonyVisible = false,
+                gameOverAnimationPhase = GameOverAnimationPhase.NONE,
+                topTournamentWins = 0,
+                bottomTournamentWins = 0,
+                tournamentResults = null,
+                isTopPlayerReady = false,
+                isBottomPlayerReady = false,
+                topPlayer = Player(id = state.topPlayer.id, position = Position.TOP),
+                bottomPlayer = Player(id = state.bottomPlayer.id, position = Position.BOTTOM),
+                ui = UI(),
+                topRikishiPosition = resetWorld?.topRikishi?.position ?: state.topRikishiPosition,
+                bottomRikishiPosition = resetWorld?.bottomRikishi?.position
+                    ?: state.bottomRikishiPosition,
+            )
+        }
+        resetWorld?.let(gameLoop::reset)
+        triggerResetThumbPositions()
     }
 
     private fun startMattaNashiFeedback() {
@@ -727,10 +782,16 @@ class GameViewModel(
             gameId = randomUUID(),
             topPlayer = Player(id = randomUUID(), position = Position.TOP),
             bottomPlayer = Player(id = randomUUID(), position = Position.BOTTOM),
+            gameMode = preferences.gameMode(),
         )
     }
 
     override fun onIntent(intent: Intent) {
+        if (state.value.tournamentResults != null &&
+            intent != GameIntent.NewTournament &&
+            intent != GameIntent.StopGame &&
+            intent != GameIntent.LeaveGame
+        ) return
         when (intent) {
             GameIntent.StartGame -> {
                 if (state.value.gameOverAnimationPhase != GameOverAnimationPhase.NONE) {
@@ -777,7 +838,18 @@ class GameViewModel(
             }
 
             GameIntent.StopGame -> {
+                if (state.value.tournamentResults == null) deactivateGame()
+            }
+
+            GameIntent.LeaveGame -> {
                 deactivateGame()
+                resetTournament()
+            }
+
+            GameIntent.NewTournament -> {
+                if (state.value.tournamentResults == null) return
+                stopGameActivity()
+                resetTournament()
             }
 
             is GameIntent.PlayerDamaged -> {
@@ -895,6 +967,30 @@ private fun GameState.isPowerMoveEnabled(powerMove: PowerMove): Boolean = when (
 private val GameState.arePlayersReady: Boolean
     get() = isTopPlayerReady && isBottomPlayerReady
 
+private fun GameState.withTournamentWin(): GameState {
+    val stoneCount = gameMode.stoneCount
+    val boardIsFull = topTournamentWins + bottomTournamentWins >= stoneCount
+    return when (gameOverResult?.winner?.id) {
+        topPlayer.id -> copy(
+            topTournamentWins = (topTournamentWins + 1).coerceAtMost(stoneCount),
+            bottomTournamentWins = if (boardIsFull) {
+                (bottomTournamentWins - 1).coerceAtLeast(0)
+            } else {
+                bottomTournamentWins
+            },
+        )
+        bottomPlayer.id -> copy(
+            bottomTournamentWins = (bottomTournamentWins + 1).coerceAtMost(stoneCount),
+            topTournamentWins = if (boardIsFull) {
+                (topTournamentWins - 1).coerceAtLeast(0)
+            } else {
+                topTournamentWins
+            },
+        )
+        else -> this
+    }
+}
+
 private fun GameState.losingPlayerPosition(): Position? = when (gameOverResult?.winner?.id) {
     topPlayer.id -> Position.BOTTOM
     bottomPlayer.id -> Position.TOP
@@ -915,6 +1011,7 @@ private const val RIKISHI_WALK_DURATION_MILLIS = 1_000L
 private const val SHIKIRI_SEN_PAUSE_DURATION_MILLIS = 500L
 private const val CROUCH_DELAY_AFTER_TE_O_TSUITE_MILLIS = 2_000L
 private const val DAMAGE_RESET_DURATION_MILLIS = 3_000L
+private const val TOURNAMENT_RESULT_SETTLING_MILLIS = 900L
 private const val MATTA_NASHI_MIN_DELAY_MILLIS = 4_000L
 private const val MATTA_NASHI_MAX_DELAY_MILLIS = 15_000L
 

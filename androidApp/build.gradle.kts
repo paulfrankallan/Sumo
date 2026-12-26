@@ -41,6 +41,17 @@ android {
         buildConfig = true
     }
 
+    testOptions {
+        screenshotTests.create("screenshotTest") {
+            engineVersion = libs.versions.screenshot.get()
+            targetVariants.add("debug")
+            dependencies {
+                implementation(libs.compose.uiTooling)
+                implementation(libs.screenshot.validation.api)
+            }
+        }
+    }
+
     defaultConfig {
         applicationId = "com.corbstech.sumo"
         minSdk = libs.versions.android.minSdk.get().toInt()

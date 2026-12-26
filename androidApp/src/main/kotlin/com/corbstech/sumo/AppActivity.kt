@@ -6,7 +6,9 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -14,7 +16,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.WindowCompat
@@ -41,18 +42,18 @@ class AppActivity : ComponentActivity() {
             DisposableEffect(ads) {
                 onDispose { ads.destroy() }
             }
-            Box(Modifier.fillMaxSize()) {
-                AppInit(
-                    bannerHeight = 0,
-                    showInterstitialAd = ads::showInterstitial,
-                    showBannerAd = { bannerRequested = it },
-                    privacyOptionsRequired = ads.privacyOptionsRequired,
-                    showPrivacyOptions = ads::showPrivacyOptions,
-                )
+            Column(Modifier.fillMaxSize()) {
+                Box(Modifier.weight(1f).fillMaxWidth()) {
+                    AppInit(
+                        bannerHeight = 0,
+                        showInterstitialAd = ads::showInterstitial,
+                        showBannerAd = { bannerRequested = it },
+                        privacyOptionsRequired = ads.privacyOptionsRequired,
+                        showPrivacyOptions = ads::showPrivacyOptions,
+                    )
+                }
                 if (bannerRequested && ads.canLoadAds) {
-                    Box(Modifier.align(Alignment.BottomCenter)) {
-                        BannerAd()
-                    }
+                    BannerAd()
                 }
             }
         }

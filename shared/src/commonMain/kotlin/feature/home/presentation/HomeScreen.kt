@@ -1,17 +1,27 @@
 package feature.home.presentation
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -21,20 +31,24 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.paint
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.navigation.compose.rememberNavController
 import app.nav.NavController
 import app.presentation.DialogWrapper
 import feature.common.events.DialogEvent
 import feature.common.presentation.Intent
 import feature.game.nav.navigateToPlayGame
 import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import sumo.shared.generated.resources.Res
 import sumo.shared.generated.resources.home_bg
 import sumo.shared.generated.resources.home_sumo_hero
+import sumo.shared.generated.resources.play
 import sumo.shared.generated.resources.start_btn
 import sumo.shared.generated.resources.start_btn_rip
 import sumo.shared.generated.resources.sumo_title
@@ -83,51 +97,61 @@ fun HomeContent(
     state: HomeState,
     onIntent: (Intent) -> Unit,
 ) {
-    Box(
+    Scaffold(
+        containerColor = Color.Transparent,
+        topBar = {
+            HomeTopBar(
+                musicOn = state.musicOn,
+                toggleMusic = { onIntent(HomeIntent.ToggleMusic) }
+            )
+        },
         modifier = Modifier
             .fillMaxSize()
-    ) {
-        Scaffold(
-            containerColor = Color.Transparent,
-            topBar = {
-                HomeTopBar(
-                    musicOn = state.musicOn,
-                    toggleMusic = { onIntent(HomeIntent.ToggleMusic) }
-                )
-            },
-            modifier = Modifier
-                .paint(
-                    painter = painterResource(Res.drawable.home_bg),
-                    contentScale = ContentScale.FillBounds
-                )
-        ) { innerPadding ->
+            .paint(
+                painter = painterResource(Res.drawable.home_bg),
+                contentScale = ContentScale.FillBounds
+            )
+    ) { innerPadding ->
+        BoxWithConstraints(Modifier.fillMaxSize().padding(innerPadding)) {
+            val contentHeight = maxHeight
+            val logoHeight = (contentHeight * 0.30f).coerceIn(60.dp, 120.dp)
+            val buttonHeight = (contentHeight * 0.42f).coerceIn(100.dp, 240.dp)
             Column(
-                verticalArrangement = Arrangement.Top,
-                horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(innerPadding)
+                    .verticalScroll(rememberScrollState())
+                    .heightIn(min = contentHeight)
+                    .padding(bottom = 32.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.SpaceBetween,
             ) {
-                Image(
-                    painter = painterResource(Res.drawable.home_sumo_hero),
-                    contentDescription = null,
-                    modifier = Modifier
-                        .padding(top = 8.dp)
-                        .width(222.dp),
-                    contentScale = ContentScale.Fit,
-                )
-                Image(
-                    painter = painterResource(Res.drawable.sumo_title),
-                    contentDescription = null,
-                    modifier = Modifier
-                        .width(222.dp),
-                    contentScale = ContentScale.Fit,
+                BoxWithConstraints(
+                    modifier = Modifier.height(logoHeight).fillMaxWidth(),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    val logoWidth = minOf(222.dp, maxWidth * 0.7f, maxHeight / 0.65f)
+                    Column(Modifier.width(logoWidth), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Image(
+                            painter = painterResource(Res.drawable.home_sumo_hero),
+                            contentDescription = null,
+                            modifier = Modifier.fillMaxWidth(),
+                            contentScale = ContentScale.Fit,
+                        )
+                        Image(
+                            painter = painterResource(Res.drawable.sumo_title),
+                            contentDescription = null,
+                            modifier = Modifier.fillMaxWidth(),
+                            contentScale = ContentScale.Fit,
+                        )
+                    }
+                }
+                SumoLaunchBtn(modifier = Modifier.height(buttonHeight).fillMaxWidth())
+                GameModeSelector(
+                    selected = state.gameMode,
+                    onSelect = { onIntent(HomeIntent.SelectGameMode(it)) },
                 )
             }
         }
-        SumoLaunchBtn(
-            modifier = Modifier
-        )
     }
 }
 
@@ -141,10 +165,11 @@ fun SumoLaunchBtn(
     val onClick = {
         navigator.navigateToPlayGame()
     }
-    Box(
+    BoxWithConstraints(
         contentAlignment = Alignment.Center,
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier,
     ) {
+        val buttonSize = minOf(240.dp, maxWidth * 0.6f, maxHeight * 0.9f)
         Image(
             painter = painterResource(
                 if (isPressed) {
@@ -153,14 +178,56 @@ fun SumoLaunchBtn(
                     Res.drawable.start_btn
                 }
             ),
-            contentDescription = null,
+            contentDescription = stringResource(Res.string.play),
             modifier = Modifier
+                .size(buttonSize)
                 .clickable(
-                interactionSource = interactionSource,
-                indication = null,
-                onClick = onClick
-            ).padding(top = 64.dp),
+                    interactionSource = interactionSource,
+                    indication = null,
+                    onClick = onClick,
+                ),
             contentScale = ContentScale.Fit,
         )
+    }
+}
+
+@Preview(name = "Home")
+@Composable
+private fun HomeScreenPreview() {
+    CompositionLocalProvider(NavController provides rememberNavController()) {
+        HomeContent(
+            state = HomeState(musicOn = true),
+            onIntent = {},
+        )
+    }
+}
+
+@Preview(name = "Home small", widthDp = 320, heightDp = 568)
+@Composable
+private fun HomeScreenSmallPreview() {
+    CompositionLocalProvider(NavController provides rememberNavController()) {
+        HomeContent(
+            state = HomeState(musicOn = true),
+            onIntent = {},
+        )
+    }
+
+}
+
+@Preview(name = "Home with banner", widthDp = 320, heightDp = 568)
+@Composable
+private fun HomeScreenBannerPreview() {
+    CompositionLocalProvider(NavController provides rememberNavController()) {
+        Column(Modifier.fillMaxSize()) {
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                HomeContent(state = HomeState(musicOn = true), onIntent = {})
+            }
+            Box(
+                modifier = Modifier.fillMaxWidth().height(100.dp).background(Color.DarkGray),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text("Banner ad", color = Color.White)
+            }
+        }
     }
 }

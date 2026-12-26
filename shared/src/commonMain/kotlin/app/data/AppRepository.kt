@@ -1,6 +1,7 @@
 package app.data
 
 import com.russhwolf.settings.ExperimentalSettingsApi
+import feature.game.domain.model.GameMode
 import feature.settings.data.PrefsRepository
 
 @OptIn(ExperimentalSettingsApi::class)
@@ -22,6 +23,10 @@ class AppRepository(
         setMusicOn(toggled)
         return toggled
     }
+
+    fun gameMode(): GameMode = preferences.gameMode()
+
+    fun setGameMode(mode: GameMode) = preferences.setGameMode(mode)
 
     // endregion Preferences
 }

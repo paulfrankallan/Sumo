@@ -38,12 +38,18 @@ fun Janome(
     topJoystickState: JoystickState? = null,
     bottomJoystickState: JoystickState? = null,
     isFullContact: Boolean = false,
+    showBackground: Boolean = true,
 ) {
-    Box(
-        modifier = modifier.padding(horizontal = 8.dp).paint(
+    val backgroundModifier = if (showBackground) {
+        Modifier.paint(
             painter = painterResource(Res.drawable.janome),
-            contentScale = ContentScale.FillBounds
+            contentScale = ContentScale.FillBounds,
         )
+    } else {
+        Modifier
+    }
+    Box(
+        modifier = modifier.padding(horizontal = 8.dp).then(backgroundModifier),
     ) {
         Dohyo(
             state = state,

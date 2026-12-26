@@ -55,7 +55,7 @@ fun HealthBar(
             colors = listOf(
                 lerp(backgroundColor, sumoSand, 0.16f),
                 backgroundColor,
-                lerp(backgroundColor, sumoInk, 0.48f),
+                lerp(backgroundColor, sumoInk, 0.12f),
             ),
         )
     }

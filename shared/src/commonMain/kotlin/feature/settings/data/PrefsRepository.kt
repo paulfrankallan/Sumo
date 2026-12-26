@@ -2,6 +2,7 @@ package feature.settings.data
 
 import com.russhwolf.settings.ExperimentalSettingsApi
 import com.russhwolf.settings.Settings
+import feature.game.domain.model.GameMode
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 
@@ -15,6 +16,7 @@ class PrefsRepository(
         const val PREF_KEY_MUSIC = "PREF_KEY_MUSIC"
         // Controls whether Rikishi can be directly touched/dragged. Defaults to false.
         const val PREF_KEY_FULL_CONTACT = "PREF_KEY_FULL_CONTACT"
+        const val PREF_KEY_GAME_MODE = "PREF_KEY_GAME_MODE"
     }
 
     private val _switchPreferences = MutableSharedFlow<Map<String, Boolean>>(replay = 1)
@@ -59,6 +61,13 @@ class PrefsRepository(
 
     fun isFullContactEnabled(): Boolean {
         return settings.getBoolean(PREF_KEY_FULL_CONTACT, false)
+    }
+
+    fun gameMode(): GameMode =
+        GameMode.fromStoneCount(settings.getInt(PREF_KEY_GAME_MODE, GameMode.DEFAULT.stoneCount))
+
+    fun setGameMode(mode: GameMode) {
+        settings.putInt(PREF_KEY_GAME_MODE, mode.stoneCount)
     }
 
     fun clear() {

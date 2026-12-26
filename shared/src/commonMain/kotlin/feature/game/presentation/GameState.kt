@@ -3,11 +3,13 @@ package feature.game.presentation
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import feature.common.events.Event
+import feature.common.model.Position
 import feature.common.presentation.Intent
 import feature.common.presentation.NavigationEvent
 import feature.common.presentation.ViewState
 import feature.game.domain.input.PowerMove
 import feature.game.domain.model.GameOverResult
+import feature.game.domain.model.GameMode
 import feature.game.presentation.model.Player
 import org.jetbrains.compose.resources.DrawableResource
 import sumo.shared.generated.resources.Res
@@ -25,6 +27,11 @@ data class GameState(
     val isStartCeremonyVisible: Boolean = false,
     val gameOverAnimationPhase: GameOverAnimationPhase = GameOverAnimationPhase.NONE,
     val completedBouts: Int = 0,
+    val gameMode: GameMode = GameMode.DEFAULT,
+    // Occupied tournament stones, not cumulative bout wins.
+    val topTournamentWins: Int = 0,
+    val bottomTournamentWins: Int = 0,
+    val tournamentResults: TournamentResults? = null,
     val isTopPlayerReady: Boolean = false,
     val isBottomPlayerReady: Boolean = false,
     val ui: UI = UI(),
@@ -45,6 +52,13 @@ data class GameState(
     val isGameOver: Boolean
         get() = gameOverResult != null
 }
+
+data class TournamentResults(
+    val topWins: Int,
+    val bottomWins: Int,
+    val champion: Position,
+    val gameMode: GameMode = GameMode.DEFAULT,
+)
 
 data class UI(
     val topThumbView: ThumbViewState = ThumbViewState(
@@ -116,6 +130,8 @@ sealed class GameIntent : Intent {
     data object StartGame : GameIntent()
     data class PlayerReady(val playerId: String) : GameIntent()
     data object StopGame : GameIntent()
+    data object LeaveGame : GameIntent()
+    data object NewTournament : GameIntent()
     data class GameOver(val result: GameOverResult? = null) : GameIntent()
     data class PlayerDamaged(val player: Player) : GameIntent()
     data class PressStateChanged(val isPressed: Boolean, val player: Player) : GameIntent()
