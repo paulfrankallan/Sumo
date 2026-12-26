@@ -31,6 +31,8 @@ data class GameState(
     // Occupied tournament stones, not cumulative bout wins.
     val topTournamentWins: Int = 0,
     val bottomTournamentWins: Int = 0,
+    val topFightsWon: Int = 0,
+    val bottomFightsWon: Int = 0,
     val tournamentResults: TournamentResults? = null,
     val isTopPlayerReady: Boolean = false,
     val isBottomPlayerReady: Boolean = false,
@@ -42,6 +44,8 @@ data class GameState(
     val arenaRadius: Float? = null,
     val rikishiRadius: Float? = null,
     val newRikishiTawaraInsetPx: Float? = null,
+    val maxBoundaryOvershootPx: Float = 0f,
+    val horizontalBoundaryAdjustmentPx: Float = 0f,
     /** Whether either player may claim the shared push power move. */
     val isPushPowerMoveEnabled: Boolean = false,
     /** Whether either player may claim the shared pull power move. */
@@ -54,8 +58,8 @@ data class GameState(
 }
 
 data class TournamentResults(
-    val topWins: Int,
-    val bottomWins: Int,
+    val topFightsWon: Int,
+    val bottomFightsWon: Int,
     val champion: Position,
     val gameMode: GameMode = GameMode.DEFAULT,
 )
@@ -147,6 +151,8 @@ sealed class GameIntent : Intent {
         val arenaRadius: Float,
         val rikishiRadius: Float,
         val newRikishiTawaraInsetPx: Float,
+        val maxBoundaryOvershootPx: Float = 0f,
+        val horizontalBoundaryAdjustmentPx: Float = 0f,
     ) : GameIntent()
 }
 

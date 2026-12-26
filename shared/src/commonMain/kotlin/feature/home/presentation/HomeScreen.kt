@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -114,14 +115,15 @@ fun HomeContent(
     ) { innerPadding ->
         BoxWithConstraints(Modifier.fillMaxSize().padding(innerPadding)) {
             val contentHeight = maxHeight
-            val logoHeight = (contentHeight * 0.30f).coerceIn(60.dp, 120.dp)
-            val buttonHeight = (contentHeight * 0.42f).coerceIn(100.dp, 240.dp)
+            val logoHeight = (contentHeight * 0.50f).coerceIn(70.dp, 130.dp)
+            val buttonHeight = (contentHeight * 0.50f).coerceIn(100.dp, 250.dp)
             Column(
                 modifier = Modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
                     .heightIn(min = contentHeight)
-                    .padding(bottom = 32.dp),
+                    .padding(top = 16.dp)
+                    .padding(bottom = 64.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.SpaceBetween,
             ) {
@@ -129,7 +131,7 @@ fun HomeContent(
                     modifier = Modifier.height(logoHeight).fillMaxWidth(),
                     contentAlignment = Alignment.Center,
                 ) {
-                    val logoWidth = minOf(222.dp, maxWidth * 0.7f, maxHeight / 0.65f)
+                    val logoWidth = minOf(250.dp, maxWidth * 0.7f, maxHeight / 0.6f)
                     Column(Modifier.width(logoWidth), horizontalAlignment = Alignment.CenterHorizontally) {
                         Image(
                             painter = painterResource(Res.drawable.home_sumo_hero),
@@ -169,7 +171,7 @@ fun SumoLaunchBtn(
         contentAlignment = Alignment.Center,
         modifier = modifier,
     ) {
-        val buttonSize = minOf(240.dp, maxWidth * 0.6f, maxHeight * 0.9f)
+        val buttonSize = minOf(240.dp, maxWidth * 0.5f, maxHeight * 1f)
         Image(
             painter = painterResource(
                 if (isPressed) {

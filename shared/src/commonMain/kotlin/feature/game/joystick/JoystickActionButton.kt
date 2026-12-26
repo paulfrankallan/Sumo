@@ -7,7 +7,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
@@ -19,6 +18,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
@@ -32,6 +32,7 @@ internal fun JoystickActionButton(
     buttonImage: DrawableResource,
     enabled: Boolean = true,
     onClick: () -> Unit = {},
+    size: Dp = JOYSTICK_ACTION_BUTTON_SIZE,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
@@ -39,7 +40,7 @@ internal fun JoystickActionButton(
     Box(
         contentAlignment = Alignment.TopCenter,
         modifier = Modifier
-            .size(JOYSTICK_ACTION_BUTTON_SIZE)
+            .size(maxOf(size, JOYSTICK_ACTION_BUTTON_MIN_TOUCH_SIZE))
             .clickable(
                 enabled = enabled,
                 interactionSource = interactionSource,
@@ -50,13 +51,13 @@ internal fun JoystickActionButton(
         Image(
             painter = painterResource(buttonImage),
             contentDescription = null,
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.size(size),
             contentScale = ContentScale.Fit,
         )
         if (!enabled) {
             Box(
                 modifier = Modifier
-                    .fillMaxSize()
+                    .size(size)
                     .clip(CircleShape)
                     .background(Color.Black.copy(alpha = DISABLED_OVERLAY_ALPHA)),
             )
@@ -64,14 +65,15 @@ internal fun JoystickActionButton(
             Image(
                 painter = painterResource(Res.drawable.golden_overlay),
                 contentDescription = null,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.size(size),
                 contentScale = ContentScale.Fit,
             )
         }
     }
 }
 
-private val JOYSTICK_ACTION_BUTTON_SIZE = 64.dp
+internal val JOYSTICK_ACTION_BUTTON_SIZE = 64.dp
+internal val JOYSTICK_ACTION_BUTTON_MIN_TOUCH_SIZE = 48.dp
 private const val DISABLED_OVERLAY_ALPHA = 0.50f
 
 @Preview

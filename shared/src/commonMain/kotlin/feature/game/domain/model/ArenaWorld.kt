@@ -9,4 +9,16 @@ import androidx.compose.ui.geometry.Offset
 data class ArenaWorld(
     val centre: Offset,
     val radius: Float,
-)
+    val maxBoundaryOvershoot: Float = 0f,
+    val horizontalBoundaryAdjustment: Float = 0f,
+) {
+    fun boundaryRadiusAt(position: Offset): Float {
+        val offset = position - centre
+        val distanceSquared = offset.x * offset.x + offset.y * offset.y
+        return if (distanceSquared > 0f) {
+            radius + horizontalBoundaryAdjustment * offset.x * offset.x / distanceSquared
+        } else {
+            radius
+        }
+    }
+}

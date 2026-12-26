@@ -109,6 +109,13 @@ fun Dohyo(
                         newRikishiTawaraInsetPx = with(density) {
                             NEW_RIKISHI_TAWARA_INSET.toPx()
                         },
+                        maxBoundaryOvershootPx = with(density) {
+                            MAX_BOUNDARY_OVERSHOOT.toPx()
+                        },
+                        horizontalBoundaryAdjustmentPx = with(density) {
+                            val adjustment = ((400.dp - screenWidth) / 40.dp).coerceIn(0f, 1f)
+                            HORIZONTAL_BOUNDARY_ADJUSTMENT.toPx() * adjustment
+                        },
                     )
                 )
             }
@@ -331,3 +338,5 @@ private const val SHIKIRI_SEN_WIDTH_RATIO = 0.2f
 private const val JOYSTICK_MOVEMENT_SPEED_PX = 6f
 private const val JOYSTICK_TICK_MS = 16L
 private val NEW_RIKISHI_TAWARA_INSET = 24.dp
+private val MAX_BOUNDARY_OVERSHOOT = 4.dp
+private val HORIZONTAL_BOUNDARY_ADJUSTMENT = 4.dp

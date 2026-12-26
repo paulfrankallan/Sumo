@@ -149,7 +149,9 @@ class GameViewModel(
             y = (arenaRadius - rikishiRadius - tawaraInset).coerceAtLeast(0f),
         )
         return GameWorld(
-            arena = ArenaWorld(centre, arenaRadius),
+            arena = ArenaWorld(
+                centre, arenaRadius, state.maxBoundaryOvershootPx, state.horizontalBoundaryAdjustmentPx,
+            ),
             topRikishi = RikishiBody(state.topPlayer.id, centre - offset, rikishiRadius),
             bottomRikishi = RikishiBody(state.bottomPlayer.id, centre + offset, rikishiRadius),
         )
@@ -164,7 +166,9 @@ class GameViewModel(
             y = arenaRadius * SHIKIRI_SEN_CENTER_OFFSET_RATIO + rikishiRadius,
         )
         return GameWorld(
-            arena = ArenaWorld(centre, arenaRadius),
+            arena = ArenaWorld(
+                centre, arenaRadius, state.maxBoundaryOvershootPx, state.horizontalBoundaryAdjustmentPx,
+            ),
             topRikishi = RikishiBody(state.topPlayer.id, centre - offset, rikishiRadius),
             bottomRikishi = RikishiBody(state.bottomPlayer.id, centre + offset, rikishiRadius),
         )
@@ -513,8 +517,8 @@ class GameViewModel(
                 _state.update {
                     it.copy(
                         tournamentResults = TournamentResults(
-                            topWins = it.topTournamentWins,
-                            bottomWins = it.bottomTournamentWins,
+                            topFightsWon = it.topFightsWon,
+                            bottomFightsWon = it.bottomFightsWon,
                             champion = champion,
                             gameMode = it.gameMode,
                         ),
@@ -623,6 +627,8 @@ class GameViewModel(
                 gameOverAnimationPhase = GameOverAnimationPhase.NONE,
                 topTournamentWins = 0,
                 bottomTournamentWins = 0,
+                topFightsWon = 0,
+                bottomFightsWon = 0,
                 tournamentResults = null,
                 isTopPlayerReady = false,
                 isBottomPlayerReady = false,
@@ -882,6 +888,8 @@ class GameViewModel(
                         arenaRadius = intent.arenaRadius,
                         rikishiRadius = intent.rikishiRadius,
                         newRikishiTawaraInsetPx = intent.newRikishiTawaraInsetPx,
+                        maxBoundaryOvershootPx = intent.maxBoundaryOvershootPx,
+                        horizontalBoundaryAdjustmentPx = intent.horizontalBoundaryAdjustmentPx,
                     )
                 }
                 newStateWorld(state.value)?.let { gameLoop.start(it, scope) }
@@ -972,6 +980,7 @@ private fun GameState.withTournamentWin(): GameState {
     val boardIsFull = topTournamentWins + bottomTournamentWins >= stoneCount
     return when (gameOverResult?.winner?.id) {
         topPlayer.id -> copy(
+            topFightsWon = topFightsWon + 1,
             topTournamentWins = (topTournamentWins + 1).coerceAtMost(stoneCount),
             bottomTournamentWins = if (boardIsFull) {
                 (bottomTournamentWins - 1).coerceAtLeast(0)
@@ -980,6 +989,7 @@ private fun GameState.withTournamentWin(): GameState {
             },
         )
         bottomPlayer.id -> copy(
+            bottomFightsWon = bottomFightsWon + 1,
             bottomTournamentWins = (bottomTournamentWins + 1).coerceAtMost(stoneCount),
             topTournamentWins = if (boardIsFull) {
                 (topTournamentWins - 1).coerceAtLeast(0)
@@ -1005,8 +1015,8 @@ private fun GameState.withPowerMoveEnabled(
     PowerMove.PULL -> copy(isPullPowerMoveEnabled = enabled)
 }
 
-internal const val POWER_MOVE_MIN_DELAY_MILLIS = 3_000L
-internal const val POWER_MOVE_MAX_DELAY_MILLIS = 18_000L
+internal const val POWER_MOVE_MIN_DELAY_MILLIS = 2_000L
+internal const val POWER_MOVE_MAX_DELAY_MILLIS = 10_000L
 private const val RIKISHI_WALK_DURATION_MILLIS = 1_000L
 private const val SHIKIRI_SEN_PAUSE_DURATION_MILLIS = 500L
 private const val CROUCH_DELAY_AFTER_TE_O_TSUITE_MILLIS = 2_000L

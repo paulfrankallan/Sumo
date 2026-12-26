@@ -376,12 +376,17 @@ class GameLoop(
         val control: Offset
         if (command.powerMove == PowerMove.PUSH) {
             val fromCentre = defender.position - world.arena.centre
-            val safeRadius = (world.arena.radius - defender.radius).coerceAtLeast(0f)
             val projection = fromCentre.x * direction.x + fromCentre.y * direction.y
-            val discriminant = (safeRadius * safeRadius -
-                fromCentre.x * fromCentre.x - fromCentre.y * fromCentre.y +
-                projection * projection).coerceAtLeast(0f)
-            val distance = (-projection + sqrt(discriminant)).coerceAtLeast(0f)
+            var boundaryRadius = world.arena.radius
+            var distance = 0f
+            repeat(4) {
+                val safeRadius = (boundaryRadius - defender.radius).coerceAtLeast(0f)
+                val discriminant = (safeRadius * safeRadius -
+                    fromCentre.x * fromCentre.x - fromCentre.y * fromCentre.y +
+                    projection * projection).coerceAtLeast(0f)
+                distance = (-projection + sqrt(discriminant)).coerceAtLeast(0f)
+                boundaryRadius = world.arena.boundaryRadiusAt(defender.position + direction * distance)
+            }
             defenderTarget = defender.position + direction * (distance + POWER_MOVE_EDGE_OVERSHOOT)
             attackerTarget = insideArena(defenderTarget - direction * contactDistance, attacker.radius, world)
             control = defender.position
@@ -389,8 +394,9 @@ class GameLoop(
             val fromCentre = approach - world.arena.centre
             val centreDistance = distanceBetween(approach, world.arena.centre)
             val outward = if (centreDistance > 0f) fromCentre / centreDistance else direction * -1f
+            val boundaryRadius = world.arena.boundaryRadiusAt(world.arena.centre + outward)
             defenderTarget = world.arena.centre +
-                outward * ((world.arena.radius - defender.radius).coerceAtLeast(0f) + POWER_MOVE_EDGE_OVERSHOOT)
+                outward * ((boundaryRadius - defender.radius).coerceAtLeast(0f) + POWER_MOVE_EDGE_OVERSHOOT)
             attackerTarget = insideArena(defenderTarget - outward * contactDistance, attacker.radius, world)
             val side = Offset(-outward.y, outward.x)
             val sideSign = if ((defender.position.x - approach.x) * side.x +
@@ -437,8 +443,12 @@ class GameLoop(
         } else {
             interpolate(action.defenderStart, action.defenderTarget, throwProgress)
         }
-        val movedAttacker = attacker.copy(position = attackerPosition)
-        val movedDefender = defender.copy(position = defenderPosition)
+        val movedAttacker = physics.constrainToArena(
+            attacker.copy(position = attackerPosition), world.arena,
+        ).body
+        val movedDefender = physics.constrainToArena(
+            defender.copy(position = defenderPosition), world.arena,
+        ).body
         val movedWorld = if (attacker.id == world.topRikishi.id) {
             world.copy(topRikishi = movedAttacker, bottomRikishi = movedDefender)
         } else {
@@ -458,7 +468,8 @@ class GameLoop(
     private fun insideArena(position: Offset, radius: Float, world: GameWorld): Offset {
         val fromCentre = position - world.arena.centre
         val distance = distanceBetween(position, world.arena.centre)
-        val safeRadius = (world.arena.radius - radius - POWER_MOVE_EDGE_OVERSHOOT).coerceAtLeast(0f)
+        val safeRadius =
+            (world.arena.boundaryRadiusAt(position) - radius - POWER_MOVE_EDGE_OVERSHOOT).coerceAtLeast(0f)
         return if (distance > safeRadius && distance > 0f) {
             world.arena.centre + fromCentre * (safeRadius / distance)
         } else {

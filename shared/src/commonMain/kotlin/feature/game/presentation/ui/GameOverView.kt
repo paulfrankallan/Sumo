@@ -25,6 +25,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import feature.common.model.Position
@@ -60,7 +61,10 @@ internal fun GameOverBackgroundEffects(
 
     val winnerPosition = state.winnerPosition() ?: return
     val winnerRikishiPosition = state.rikishiPositionFor(winnerPosition) ?: return
-    val scrimVisible = remember { MutableTransitionState(false) }
+    val isPreview = LocalInspectionMode.current
+    val scrimVisible = remember {
+        MutableTransitionState(isPreview && phase != GameOverAnimationPhase.RETURNING_TO_READY)
+    }
     LaunchedEffect(phase) {
         scrimVisible.targetState = phase != GameOverAnimationPhase.RETURNING_TO_READY
     }

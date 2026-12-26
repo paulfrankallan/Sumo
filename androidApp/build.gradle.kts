@@ -42,6 +42,7 @@ android {
     }
 
     testOptions {
+        @Suppress("UnstableApiUsage")
         screenshotTests.create("screenshotTest") {
             engineVersion = libs.versions.screenshot.get()
             targetVariants.add("debug")
@@ -68,7 +69,10 @@ android {
         getByName("release") {
             isMinifyEnabled = true
             isShrinkResources = true
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            proguardFiles(getDefaultProguardFile(
+                "proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
             ndk.debugSymbolLevel = "FULL"
         }
         create("releaseLocal") {

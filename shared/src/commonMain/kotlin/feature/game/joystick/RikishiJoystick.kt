@@ -86,10 +86,29 @@ fun RikishiJoystick(
         contentAlignment = Alignment.Center,
         modifier = modifier,
     ) {
-        val joystickSize = minOf(
-            maxHeight,
-            maxWidth.coerceAtLeast(0.dp),
-        )
+        val availableWidth = maxWidth.coerceAtLeast(0.dp)
+        val isSmallScreen = availableWidth <= SMALL_SCREEN_MAX_WIDTH
+        val joystickSize = if (isSmallScreen) {
+            val widthForJoystick = if (
+                availableWidth >= JOYSTICK_ACTION_BUTTON_SIZE * (2f + 1f / MAX_BUTTON_TO_JOYSTICK_RATIO)
+            ) {
+                availableWidth - JOYSTICK_ACTION_BUTTON_SIZE * 2
+            } else {
+                availableWidth / (1f + 2f * MAX_BUTTON_TO_JOYSTICK_RATIO)
+            }
+            minOf(
+                maxHeight,
+                widthForJoystick,
+                (availableWidth - JOYSTICK_ACTION_BUTTON_MIN_TOUCH_SIZE * 2).coerceAtLeast(0.dp),
+            )
+        } else {
+            minOf(maxHeight, availableWidth)
+        }
+        val actionButtonSize = if (isSmallScreen) {
+            minOf(JOYSTICK_ACTION_BUTTON_SIZE, joystickSize * MAX_BUTTON_TO_JOYSTICK_RATIO)
+        } else {
+            JOYSTICK_ACTION_BUTTON_SIZE
+        }
 
         Row(
             verticalAlignment = Alignment.Top,
@@ -101,6 +120,7 @@ fun RikishiJoystick(
                     buttonImage = Res.drawable.pull_btn,
                     enabled = isPullPowerMoveEnabled,
                     onClick = onPull,
+                    size = actionButtonSize,
                 )
             }
             BaseVirtualJoystick(
@@ -127,11 +147,15 @@ fun RikishiJoystick(
                     buttonImage = Res.drawable.push_btn,
                     enabled = isPushPowerMoveEnabled,
                     onClick = onPush,
+                    size = actionButtonSize,
                 )
             }
         }
     }
 }
+
+private const val MAX_BUTTON_TO_JOYSTICK_RATIO = 0.6f
+private val SMALL_SCREEN_MAX_WIDTH = 380.dp
 
 @Preview
 @Composable

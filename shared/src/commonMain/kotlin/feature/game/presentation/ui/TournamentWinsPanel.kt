@@ -52,8 +52,8 @@ private val GemBrightening = ColorFilter.colorMatrix(
 internal fun TournamentWinsPanel(
     topStones: Int,
     bottomStones: Int,
-    stoneCount: Int = GameMode.FIRST_TO_FIVE.stoneCount,
     modifier: Modifier = Modifier,
+    stoneCount: Int = GameMode.FIRST_TO_FIVE.stoneCount,
 ) {
     val blue = topStones.coerceIn(0, stoneCount)
     val red = bottomStones.coerceIn(0, stoneCount - blue)
@@ -63,7 +63,7 @@ internal fun TournamentWinsPanel(
         },
         contentAlignment = Alignment.Center,
     ) {
-        val stoneSize = minOf(maxWidth * 0.8f, ((maxHeight - 24.dp) / stoneCount) * 0.8f, 12.dp)
+        val stoneSize = minOf(maxWidth * 0.7f, ((maxHeight - 20.dp) / stoneCount) * 0.8f, 12.dp)
             .coerceAtLeast(0.dp)
         Canvas(Modifier.fillMaxSize()) {
             val corner = CornerRadius(size.width * 0.3f)
@@ -116,7 +116,7 @@ internal fun TournamentWinsPanel(
                                 colorFilter = GemBrightening,
                             )
                             Canvas(Modifier.fillMaxSize()) {
-                                val glint = Offset(size.width * 0.34f, size.height * 0.3f)
+                                val glint = Offset(size.width * 0.15f, size.height * 0.3f)
                                 val radius = size.minDimension * 0.17f
                                 drawCircle(
                                     brush = Brush.radialGradient(
@@ -146,8 +146,8 @@ private fun WinsSymbol(modifier: Modifier = Modifier) {
         text = "勝",
         modifier = modifier,
         color = PanelGold,
-        fontSize = 9.sp,
-        lineHeight = 10.sp,
+        fontSize = 12.sp,
+        lineHeight = 12.sp,
         fontWeight = FontWeight.Bold,
         maxLines = 1,
         style = TextStyle(shadow = Shadow(Color.Black, Offset(1f, 1f), 1f)),

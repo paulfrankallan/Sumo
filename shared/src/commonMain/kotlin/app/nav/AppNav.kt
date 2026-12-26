@@ -46,7 +46,8 @@ fun AppNav(
     showPrivacyOptions: () -> Unit,
 ) {
     val viewModel: AppNavViewModel = koinInject()
-    val backStackEntry by NavController.current.currentBackStackEntryAsState()
+    val navigator = NavController.current
+    val backStackEntry by navigator.currentBackStackEntryAsState()
     val configRevision by viewModel.configRevision.collectAsState()
     val isBannerAdVisible = remember { mutableStateOf(false) }
     LaunchedEffect(backStackEntry?.destination?.route) {
@@ -57,7 +58,7 @@ fun AppNav(
         showBannerAd(isBannerAdVisible.value)
     }
     NavHost(
-        navController = NavController.current,
+        navController = navigator,
         startDestination = HOME_SCREEN_ROUTE,
         modifier = Modifier
             .padding(bottom = if(isBannerAdVisible.value) bannerHeight.dp else 0.dp)
@@ -72,6 +73,11 @@ fun AppNav(
         ) { backStackEntry ->
             GameScreen(
                 onBoutCompleted = { viewModel.onBoutCompleted(showInterstitialAd) },
+                onExitToMenu = {
+                    if (!navigator.popBackStack(HOME_SCREEN_ROUTE, inclusive = false)) {
+                        navigator.navigate(HOME_SCREEN_ROUTE)
+                    }
+                },
             )
         }
         composable(route = SETTINGS_SCREEN_ROUTE) {

@@ -46,6 +46,7 @@ import feature.game.domain.input.InputCommand
 import feature.game.domain.input.InputSource
 import feature.game.domain.input.PowerMove
 import feature.game.domain.model.GameMode
+import feature.game.domain.model.GameOverResult
 import feature.game.joystick.RikishiJoystick
 import feature.game.joystick.ui.state.JoystickState
 import feature.game.joystick.ui.view.rememberJoystickState
@@ -61,11 +62,14 @@ import platform.presentation.KeepScreenOn
 import sumo.shared.generated.resources.Res
 import sumo.shared.generated.resources.game_bg
 import sumo.shared.generated.resources.janome
+import sumo.shared.generated.resources.rikishi_blue_fall
+import sumo.shared.generated.resources.rikishi_red_fall
 
 @OptIn(ExperimentalSettingsApi::class)
 @Composable
 fun GameScreen(
     onBoutCompleted: () -> Unit,
+    onExitToMenu: () -> Unit,
 ) {
     val viewModel: GameViewModel = koinInject()
     val state by viewModel.state.collectAsState()
@@ -130,6 +134,7 @@ fun GameScreen(
         onSubmitInput = viewModel::submitInput,
         onSubmitRapidTap = viewModel::submitRapidTap,
         isFullContact = isFullContact,
+        onExitToMenu = onExitToMenu,
     )
 
     KeepScreenOn()
@@ -145,6 +150,8 @@ fun GameScreenContent(
     onSubmitInput: (InputCommand) -> Unit,
     onSubmitRapidTap: (String, Offset) -> Unit,
     isFullContact: Boolean = false,
+    safeContentInsets: WindowInsets = WindowInsets.safeContent,
+    onExitToMenu: () -> Unit = {},
 ) {
     Box(
         modifier = Modifier
@@ -158,7 +165,7 @@ fun GameScreenContent(
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier.fillMaxSize().run {
-                val insets = WindowInsets.safeContent.asPaddingValues()
+                val insets = safeContentInsets.asPaddingValues()
                 val symmetricPadding =
                     max(
                         insets.calculateTopPadding(),
@@ -169,9 +176,9 @@ fun GameScreenContent(
         ) {
             Column(
                 modifier = Modifier
+                    .padding(bottom = 8.dp)
                     .weight(1f)
                     .fillMaxWidth()
-                    .padding(vertical = 16.dp)
                     .rotate(180f)
                     .zIndex(if (state.gameOverAnimationPhase.isActive) 1f else 0f),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -179,7 +186,7 @@ fun GameScreenContent(
                 ReadyOrJoystick(
                     isReady = state.isTopPlayerReady,
                     resultBadge = state.resultBadgeFor(Position.TOP),
-                    showResultBadge = state.gameOverAnimationPhase.showsResults,
+                    showResultBadge = state.gameOverAnimationPhase.showsResults && state.tournamentResults == null,
                     isGameOverAnimationActive = state.gameOverAnimationPhase.isActive,
                     onReady = {
                         onIntent(GameIntent.PlayerReady(state.topPlayer.id))
@@ -243,30 +250,28 @@ fun GameScreenContent(
                 Box(
                     modifier = Modifier
                         .matchParentSize()
-                        .padding(horizontal = 8.dp)
+                        .padding(horizontal = 0.dp)
                         .paint(
                             painter = painterResource(Res.drawable.janome),
                             contentScale = ContentScale.FillBounds,
                         ),
                 )
-                Column {
-                    Janome(
-                        state = state,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .aspectRatio(1f),
-                        onPressed = { isPressed, player ->
-                            onIntent(GameIntent.PressStateChanged(isPressed, player))
-                        },
-                        resetThumbPositions = resetThumbPositions,
-                        onInputCommand = onSubmitInput,
-                        onIntent = onIntent,
-                        topJoystickState = topJoystickState,
-                        bottomJoystickState = bottomJoystickState,
-                        isFullContact = isFullContact,
-                        showBackground = false,
-                    )
-                }
+                Janome(
+                    state = state,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .aspectRatio(1f),
+                    onPressed = { isPressed, player ->
+                        onIntent(GameIntent.PressStateChanged(isPressed, player))
+                    },
+                    resetThumbPositions = resetThumbPositions,
+                    onInputCommand = onSubmitInput,
+                    onIntent = onIntent,
+                    topJoystickState = topJoystickState,
+                    bottomJoystickState = bottomJoystickState,
+                    isFullContact = isFullContact,
+                    showBackground = false,
+                )
                 PlayerHealthHud(
                     health = state.topPlayer.health,
                     playerColor = playerTwoColor,
@@ -283,7 +288,7 @@ fun GameScreenContent(
                         .align(Alignment.BottomCenter),
                 )
                 Box(
-                    modifier = Modifier.matchParentSize().padding(horizontal = 12.dp),
+                    modifier = Modifier.matchParentSize().padding(horizontal = 6.dp),
                 ) {
                     TournamentWinsPanel(
                         topStones = state.topTournamentWins,
@@ -291,8 +296,7 @@ fun GameScreenContent(
                         stoneCount = state.gameMode.stoneCount,
                         modifier = Modifier
                             .align(Alignment.CenterStart)
-                            .padding(start = 1.dp)
-                            .fillMaxHeight(0.64f),
+                            .fillMaxHeight(0.66f),
                     )
                     TournamentWinsPanel(
                         topStones = state.topTournamentWins,
@@ -300,23 +304,22 @@ fun GameScreenContent(
                         stoneCount = state.gameMode.stoneCount,
                         modifier = Modifier
                             .align(Alignment.CenterEnd)
-                            .padding(end = 1.dp)
-                            .fillMaxHeight(0.64f),
+                            .fillMaxHeight(0.66f),
                     )
                 }
             }
             Column(
                 modifier = Modifier
+                    .padding(top = 8.dp)
                     .weight(1f)
                     .fillMaxWidth()
-                    .padding(vertical = 16.dp)
                     .zIndex(if (state.gameOverAnimationPhase.isActive) 1f else 0f),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 ReadyOrJoystick(
                     isReady = state.isBottomPlayerReady,
                     resultBadge = state.resultBadgeFor(Position.BOTTOM),
-                    showResultBadge = state.gameOverAnimationPhase.showsResults,
+                    showResultBadge = state.gameOverAnimationPhase.showsResults && state.tournamentResults == null,
                     isGameOverAnimationActive = state.gameOverAnimationPhase.isActive,
                     onReady = {
                         onIntent(GameIntent.PlayerReady(state.bottomPlayer.id))
@@ -380,6 +383,8 @@ fun GameScreenContent(
             TournamentResultsOverlay(
                 results = results,
                 onNewTournament = { onIntent(GameIntent.NewTournament) },
+                onExitToMenu = onExitToMenu,
+                safeContentInsets = safeContentInsets,
             )
         }
     }
@@ -403,6 +408,85 @@ private fun GameScreenTournamentControlsPreview() {
     GameScreenPreviewContent(topWins = 2, bottomWins = 3, isReady = true)
 }
 
+@Preview(
+    name = "Small phone - gameplay",
+    apiLevel = 36,
+    device = "spec:width=360dp,height=640dp,dpi=320",
+)
+@Composable
+private fun GameScreenSmallPhonePreview() {
+    GameScreenPreviewContent(
+        topWins = 2,
+        bottomWins = 2,
+        isReady = true,
+        safeContentInsets = WindowInsets(top = 24.dp, bottom = 32.dp),
+    )
+}
+
+@Preview(
+    name = "Small phone - fight win",
+    apiLevel = 36,
+    device = "spec:width=360dp,height=640dp,dpi=320",
+)
+@Composable
+private fun GameScreenFightWinPreview() {
+    GameScreenFightWinPreviewContent(WindowInsets(top = 24.dp, bottom = 32.dp))
+}
+
+@Preview(name = "Fight win")
+@Composable
+private fun GameScreenNormalFightWinPreview() {
+    GameScreenFightWinPreviewContent()
+}
+
+@Composable
+private fun GameScreenFightWinPreviewContent(
+    safeContentInsets: WindowInsets = WindowInsets.safeContent,
+) {
+    GameScreenPreviewContent(
+        topWins = 1,
+        bottomWins = 2,
+        gameMode = GameMode.FIRST_TO_THREE,
+        winner = Position.BOTTOM,
+        safeContentInsets = safeContentInsets,
+    )
+}
+
+@Preview(
+    name = "Small phone - tournament win",
+    apiLevel = 36,
+    device = "spec:width=360dp,height=640dp,dpi=320",
+)
+@Composable
+private fun GameScreenTournamentWinPreview() {
+    GameScreenTournamentWinPreviewContent(WindowInsets(top = 24.dp, bottom = 32.dp))
+}
+
+@Preview(name = "Tournament win")
+@Composable
+private fun GameScreenNormalTournamentWinPreview() {
+    GameScreenTournamentWinPreviewContent()
+}
+
+@Composable
+private fun GameScreenTournamentWinPreviewContent(
+    safeContentInsets: WindowInsets = WindowInsets.safeContent,
+) {
+    GameScreenPreviewContent(
+        topWins = 0,
+        bottomWins = 3,
+        gameMode = GameMode.FIRST_TO_THREE,
+        winner = Position.BOTTOM,
+        tournamentResults = TournamentResults(
+            topFightsWon = 5,
+            bottomFightsWon = 6,
+            champion = Position.BOTTOM,
+            gameMode = GameMode.FIRST_TO_THREE,
+        ),
+        safeContentInsets = safeContentInsets,
+    )
+}
+
 @Preview(name = "Single fight")
 @Composable
 private fun GameScreenSingleFightPreview() {
@@ -421,6 +505,9 @@ private fun GameScreenPreviewContent(
     bottomWins: Int,
     isReady: Boolean = false,
     gameMode: GameMode = GameMode.FIRST_TO_FIVE,
+    winner: Position? = null,
+    tournamentResults: TournamentResults? = null,
+    safeContentInsets: WindowInsets = WindowInsets.safeContent,
 ) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val screenWidth = maxWidth
@@ -432,20 +519,45 @@ private fun GameScreenPreviewContent(
         val arenaRadius = with(density) { (screenWidth - 16.dp).toPx() * 0.425f }
         val rikishiRadius = with(density) { screenWidth.toPx() * 0.08f }
         val separation = with(density) { (arenaRadius - rikishiRadius - 24.dp.toPx()).coerceAtLeast(0f) }
+        val topPlayer = Player(
+            id = "top",
+            position = Position.TOP,
+            health = if (winner == Position.BOTTOM) 0 else 100,
+        )
+        val bottomPlayer = Player(
+            id = "bottom",
+            position = Position.BOTTOM,
+            health = if (winner == Position.TOP) 0 else 100,
+        )
         CompositionLocalProvider(LocalScreen provides Screen(width = screenWidth, height = screenHeight)) {
             GameScreenContent(
                 state = GameState(
                     gameId = "preview",
-                    topPlayer = Player(id = "top", position = Position.TOP),
-                    bottomPlayer = Player(id = "bottom", position = Position.BOTTOM),
+                    topPlayer = topPlayer,
+                    bottomPlayer = bottomPlayer,
+                    gameOverResult = winner?.let {
+                        GameOverResult(if (it == Position.TOP) topPlayer else bottomPlayer)
+                    },
+                    playState = if (winner == null) PlayState.NEW else PlayState.FINISHED,
+                    gameOverAnimationPhase = if (winner == null) {
+                        GameOverAnimationPhase.NONE
+                    } else {
+                        GameOverAnimationPhase.SETTLING
+                    },
                     topTournamentWins = topWins,
                     bottomTournamentWins = bottomWins,
+                    tournamentResults = tournamentResults,
                     gameMode = gameMode,
                     isTopPlayerReady = isReady,
                     isBottomPlayerReady = isReady,
                     arenaCentre = centre,
                     arenaRadius = arenaRadius,
                     rikishiRadius = rikishiRadius,
+                    ui = when (winner) {
+                        Position.TOP -> UI(bottomThumbView = ThumbViewState(null, Res.drawable.rikishi_red_fall))
+                        Position.BOTTOM -> UI(topThumbView = ThumbViewState(null, Res.drawable.rikishi_blue_fall))
+                        null -> UI()
+                    },
                     topRikishiPosition = centre - Offset(0f, separation),
                     bottomRikishiPosition = centre + Offset(0f, separation),
                 ),
@@ -455,6 +567,7 @@ private fun GameScreenPreviewContent(
                 onIntent = {},
                 onSubmitInput = {},
                 onSubmitRapidTap = { _, _ -> },
+                safeContentInsets = safeContentInsets,
             )
         }
     }

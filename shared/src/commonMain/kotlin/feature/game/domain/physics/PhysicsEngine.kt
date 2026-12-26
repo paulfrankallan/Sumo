@@ -152,14 +152,24 @@ object PhysicsEngine {
     /**
      * Checks whether [body] is touching or has crossed the [arena] boundary.
      * If it has, returns [ConstrainResult.BoundaryViolation]; otherwise [ConstrainResult.Inside].
-     * The body's position is NOT moved — the caller decides what to do (damage + reset).
+     * Limits the body's edge to the arena radius plus the permitted overshoot.
      */
     internal fun constrainToArena(body: RikishiBody, arena: ArenaWorld): ConstrainResult {
         val dx = body.position.x - arena.centre.x
         val dy = body.position.y - arena.centre.y
         val distFromCentre = sqrt(dx * dx + dy * dy)
-        return if (distFromCentre + body.radius >= arena.radius)
-            ConstrainResult.BoundaryViolation(body)
+        val boundaryRadius = arena.boundaryRadiusAt(body.position)
+        val maxCentreDistance =
+            (boundaryRadius + arena.maxBoundaryOvershoot - body.radius).coerceAtLeast(0f)
+        val constrainedBody = if (distFromCentre > maxCentreDistance) {
+            body.copy(
+                position = arena.centre + Offset(dx, dy) * (maxCentreDistance / distFromCentre),
+            )
+        } else {
+            body
+        }
+        return if (distFromCentre + body.radius >= boundaryRadius)
+            ConstrainResult.BoundaryViolation(constrainedBody)
         else
             ConstrainResult.Inside(body)
     }

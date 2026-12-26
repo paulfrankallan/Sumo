@@ -8,12 +8,15 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -27,10 +30,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -47,9 +50,11 @@ import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -59,10 +64,18 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
 import sumo.shared.generated.resources.Res
+import sumo.shared.generated.resources.exit_to_menu
+import sumo.shared.generated.resources.new_tournament
+import sumo.shared.generated.resources.tournament_champion
+import sumo.shared.generated.resources.tournament_fights_won
+import sumo.shared.generated.resources.tournament_runner_up
+import sumo.shared.generated.resources.tournament_win_rate
 import sumo.shared.generated.resources.victory_stone_blue_144
 import sumo.shared.generated.resources.victory_stone_red_144
 import kotlin.math.abs
+import kotlin.time.Duration.Companion.milliseconds
 
 private val Gold = Color(0xFFFFD978)
 private val Bronze = Color(0xFFC29561)
@@ -71,25 +84,24 @@ private val Bronze = Color(0xFFC29561)
 internal fun TournamentResultsOverlay(
     results: TournamentResults,
     onNewTournament: () -> Unit,
+    onExitToMenu: () -> Unit,
+    safeContentInsets: WindowInsets = WindowInsets.safeContent,
 ) {
-    val dim = remember(results) { Animatable(0f) }
-    val entrance = remember(results) { Animatable(0f) }
+    val isPreview = LocalInspectionMode.current
+    val dim = remember(results, isPreview) { Animatable(if (isPreview) 0.5f else 0f) }
+    val entrance = remember(results, isPreview) { Animatable(if (isPreview) 1f else 0f) }
     val shimmer = remember(results) { Animatable(-1f) }
     val glow = remember(results) { Animatable(0f) }
-    var revealed by remember(results) { mutableIntStateOf(0) }
-    var settled by remember(results) { mutableStateOf(false) }
+    var revealed by remember(results, isPreview) { mutableStateOf(isPreview) }
+    var settled by remember(results, isPreview) { mutableStateOf(isPreview) }
 
-    LaunchedEffect(results) {
+    LaunchedEffect(results, isPreview) {
+        if (isPreview) return@LaunchedEffect
         dim.animateTo(0.5f, tween(500))
         // Audio integration: play a wooden impact or taiko strike when the plaques settle.
         entrance.animateTo(1f, tween(700, easing = FastOutSlowInEasing))
-        val stoneCount = maxOf(results.topWins, results.bottomWins)
-            .coerceIn(0, results.gameMode.stoneCount)
-        repeat(stoneCount) { index ->
-            revealed = index + 1
-            // Audio integration: play a stone impact for each newly filled socket.
-            if (index < stoneCount - 1) delay(200)
-        }
+        revealed = true
+        delay(200.milliseconds)
         // Audio integration: trigger championship celebration when the final stone appears.
         launch {
             glow.animateTo(1f, tween(350))
@@ -109,16 +121,21 @@ internal fun TournamentResultsOverlay(
         },
         contentAlignment = Alignment.Center,
     ) {
+        val safePadding = safeContentInsets.asPaddingValues()
         val plaqueWidth = minOf(maxWidth * 0.86f, maxHeight * 0.96f)
-        val plaqueHeight = plaqueWidth * 0.39f
-        val separation = plaqueHeight * 0.56f
+        val availablePlaqueHeight = (
+            (maxHeight - safePadding.calculateTopPadding() - safePadding.calculateBottomPadding() -
+                (32.dp + 48.dp) * 2 - 24.dp) / 2
+            ).coerceAtLeast(0.dp)
+        val plaqueHeight = minOf(plaqueWidth * 0.52f, availablePlaqueHeight)
+        val separation = plaqueHeight / 2 + 8.dp
         val screenHeight = maxHeight
-        val safePadding = WindowInsets.safeContent.asPaddingValues()
+        val totalFights = results.topFightsWon.toLong() + results.bottomFightsWon
         Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = dim.value)))
         ResultsPlaque(
             champion = results.champion == Position.TOP,
-            wins = results.topWins,
-            stoneCount = results.gameMode.stoneCount,
+            wins = results.topFightsWon,
+            totalFights = totalFights,
             revealed = revealed,
             stone = Res.drawable.victory_stone_blue_144,
             shimmer = shimmer.value,
@@ -134,8 +151,8 @@ internal fun TournamentResultsOverlay(
         )
         ResultsPlaque(
             champion = results.champion == Position.BOTTOM,
-            wins = results.bottomWins,
-            stoneCount = results.gameMode.stoneCount,
+            wins = results.bottomFightsWon,
+            totalFights = totalFights,
             revealed = revealed,
             stone = Res.drawable.victory_stone_red_144,
             shimmer = shimmer.value,
@@ -149,14 +166,20 @@ internal fun TournamentResultsOverlay(
                 },
         )
         if (settled) {
-            NewTournamentButton(
-                onClick = onNewTournament,
-                modifier = Modifier.align(Alignment.TopCenter)
+            TournamentActions(
+                onNewTournament = onNewTournament,
+                onExitToMenu = onExitToMenu,
+                modifier = Modifier
+                    .padding(top = 32.dp)
+                    .align(Alignment.TopCenter)
                     .padding(top = safePadding.calculateTopPadding()).rotate(180f),
             )
-            NewTournamentButton(
-                onClick = onNewTournament,
-                modifier = Modifier.align(Alignment.BottomCenter)
+            TournamentActions(
+                onNewTournament = onNewTournament,
+                onExitToMenu = onExitToMenu,
+                modifier = Modifier
+                    .padding(bottom = 32.dp)
+                    .align(Alignment.BottomCenter)
                     .padding(bottom = safePadding.calculateBottomPadding()),
             )
         }
@@ -164,9 +187,47 @@ internal fun TournamentResultsOverlay(
 }
 
 @Composable
-private fun NewTournamentButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    TextButton(onClick = onClick, modifier = modifier.padding(8.dp)) {
-        Text("NEW TOURNAMENT", color = Gold, fontWeight = FontWeight.Bold)
+private fun TournamentActions(
+    onNewTournament: () -> Unit,
+    onExitToMenu: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+        TextButton(
+            onClick = onNewTournament,
+            modifier = Modifier.weight(1f).height(48.dp),
+            shape = RoundedCornerShape(12.dp),
+            border = BorderStroke(1.dp, Gold.copy(alpha = 0.65f)),
+            colors = ButtonDefaults.textButtonColors(containerColor = Color(0xE52B1A0E)),
+            contentPadding = PaddingValues(horizontal = 4.dp),
+        ) {
+            Text(
+                stringResource(Res.string.new_tournament),
+                color = Gold,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Spacer(Modifier.width(10.dp))
+        TextButton(
+            onClick = onExitToMenu,
+            modifier = Modifier.weight(1f).height(48.dp),
+            shape = RoundedCornerShape(12.dp),
+            border = BorderStroke(1.dp, Gold.copy(alpha = 0.45f)),
+            colors = ButtonDefaults.textButtonColors(containerColor = Color(0xE51A120D)),
+            contentPadding = PaddingValues(horizontal = 4.dp),
+        ) {
+            Text(
+                stringResource(Res.string.exit_to_menu),
+                color = Gold,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 
@@ -174,8 +235,8 @@ private fun NewTournamentButton(onClick: () -> Unit, modifier: Modifier = Modifi
 internal fun ResultsPlaque(
     champion: Boolean,
     wins: Int,
-    stoneCount: Int,
-    revealed: Int,
+    totalFights: Long,
+    revealed: Boolean,
     stone: DrawableResource,
     shimmer: Float,
     glow: Float,
@@ -187,6 +248,7 @@ internal fun ResultsPlaque(
         contentAlignment = Alignment.Center,
     ) {
         val plaqueHeight = maxHeight
+        if (plaqueHeight <= 0.dp || maxWidth <= 0.dp) return@BoxWithConstraints
         Canvas(Modifier.fillMaxSize()) {
             val w = size.width
             val h = size.height
@@ -213,20 +275,10 @@ internal fun ResultsPlaque(
                 cornerRadius = corner,
                 style = Stroke(h * 0.025f),
             )
-            val ropeRadius = h * 0.017f
-            val step = h * 0.045f
-            val count = (w / step).toInt()
-            for (i in 2 until count - 1) {
-                val x = i * step
-                val color = if (i % 2 == 0) metal else Color(0xFF70451F)
-                drawCircle(color, ropeRadius, Offset(x, h * 0.09f))
-                drawCircle(color, ropeRadius, Offset(x, h * 0.91f))
-            }
-            val sideCount = (h / step).toInt()
-            for (i in 3 until sideCount - 2) {
-                val color = if (i % 2 == 0) metal else Color(0xFF70451F)
-                drawCircle(color, ropeRadius, Offset(h * 0.09f, i * step))
-                drawCircle(color, ropeRadius, Offset(w - h * 0.09f, i * step))
+            for (x in listOf(h * 0.1f, w - h * 0.1f)) {
+                for (y in listOf(h * 0.1f, h * 0.9f)) {
+                    drawCircle(metal.copy(alpha = 0.7f), h * 0.012f, Offset(x, y))
+                }
             }
             if (champion && glow > 0f) {
                 drawRoundRect(
@@ -240,49 +292,79 @@ internal fun ResultsPlaque(
                 }
             }
         }
-        Column(
-            modifier = Modifier.fillMaxSize().padding(vertical = plaqueHeight * 0.10f),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.SpaceEvenly,
+        Row(
+            modifier = Modifier.fillMaxSize().padding(
+                horizontal = plaqueHeight * 0.16f,
+                vertical = plaqueHeight * 0.13f,
+            ),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            val textStyle = TextStyle(
-                color = metal,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center,
-                shadow = Shadow(Color.Black, Offset(1.5f, 2f), 2f),
+            VictoryMarker(
+                filled = revealed,
+                stone = stone,
+                rim = metal,
+                shimmer = if (champion) {
+                    (1f - abs(shimmer - 0.5f) * 2f).coerceIn(0f, 1f)
+                } else {
+                    0f
+                },
+                modifier = Modifier.size(plaqueHeight * 0.46f),
             )
-            Text(
-                text = if (champion) "優勝" else "準優勝",
-                style = textStyle,
-                fontSize = (plaqueHeight.value * 0.25f).sp,
-                lineHeight = (plaqueHeight.value * 0.29f).sp,
-            )
-            Text(
-                text = if (champion) "CHAMPION" else "RUNNER-UP",
-                style = textStyle,
-                fontSize = (plaqueHeight.value * 0.105f).sp,
-                letterSpacing = (plaqueHeight.value * 0.012f).sp,
-                lineHeight = (plaqueHeight.value * 0.13f).sp,
-            )
-            Row(
-                modifier = Modifier.fillMaxWidth(0.64f),
-                horizontalArrangement = if (stoneCount == 1) Arrangement.Center else Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
+            Spacer(Modifier.width(plaqueHeight * 0.12f))
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.Center,
             ) {
-                repeat(stoneCount) { index ->
-                    VictoryMarker(
-                        filled = index < wins && index < revealed,
-                        stone = stone,
-                        rim = metal,
-                        shimmer = if (champion) {
-                            (1f - abs(shimmer - index.toFloat() / (stoneCount - 1).coerceAtLeast(1)) * 5f)
-                                .coerceIn(0f, 1f)
-                        } else {
-                            0f
-                        },
-                        modifier = Modifier.size(plaqueHeight * 0.17f),
-                    )
+                val textStyle = TextStyle(
+                    color = metal,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Start,
+                    shadow = Shadow(Color.Black, Offset(1.5f, 2f), 2f),
+                )
+                val winRate = if (totalFights > 0) {
+                    ((wins.toLong() * 100 + totalFights / 2) / totalFights).toInt()
+                } else {
+                    0
                 }
+                Text(
+                    text = if (champion) "優勝" else "準優勝",
+                    style = textStyle,
+                    fontSize = (plaqueHeight.value * 0.17f).sp,
+                    lineHeight = (plaqueHeight.value * 0.19f).sp,
+                    maxLines = 1,
+                )
+                Text(
+                    text = stringResource(
+                        if (champion) Res.string.tournament_champion else Res.string.tournament_runner_up,
+                    ),
+                    style = textStyle,
+                    fontSize = (plaqueHeight.value * 0.13f).sp,
+                    fontWeight = FontWeight.Black,
+                    letterSpacing = (plaqueHeight.value * 0.012f).sp,
+                    lineHeight = (plaqueHeight.value * 0.15f).sp,
+                    maxLines = 1,
+                )
+                Spacer(Modifier.height(plaqueHeight * 0.03f))
+                Box(
+                    Modifier.fillMaxWidth(0.9f).height(1.dp)
+                        .background(metal.copy(alpha = 0.35f)),
+                )
+                Spacer(Modifier.height(plaqueHeight * 0.03f))
+                Text(
+                    text = stringResource(Res.string.tournament_fights_won, wins, totalFights),
+                    style = textStyle,
+                    fontSize = (plaqueHeight.value * 0.085f).sp,
+                    lineHeight = (plaqueHeight.value * 0.10f).sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = stringResource(Res.string.tournament_win_rate, "$winRate%"),
+                    style = textStyle.copy(color = metal.copy(alpha = 0.8f)),
+                    fontSize = (plaqueHeight.value * 0.08f).sp,
+                    lineHeight = (plaqueHeight.value * 0.095f).sp,
+                    maxLines = 1,
+                )
             }
         }
     }
@@ -297,7 +379,7 @@ internal fun VictoryMarker(
     modifier: Modifier = Modifier,
 ) {
     val scale by animateFloatAsState(
-        targetValue = if (filled) 1f else 0f,
+        targetValue = if (filled) 1.1f else 0f,
         animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow),
         label = "Stone settling",
     )
@@ -330,12 +412,12 @@ private fun SingleFightPlaquePreview() {
     ResultsPlaque(
         champion = true,
         wins = 1,
-        stoneCount = 1,
-        revealed = 1,
+        totalFights = 1,
+        revealed = true,
         stone = Res.drawable.victory_stone_red_144,
         shimmer = -1f,
         glow = 0f,
-        modifier = Modifier.width(320.dp).height(125.dp),
+        modifier = Modifier.width(320.dp).height(154.dp),
     )
 }
 
@@ -344,12 +426,12 @@ private fun SingleFightPlaquePreview() {
 private fun FirstToThreePlaquePreview() {
     ResultsPlaque(
         champion = true,
-        wins = 3,
-        stoneCount = 3,
-        revealed = 3,
+        wins = 8,
+        totalFights = 15,
+        revealed = true,
         stone = Res.drawable.victory_stone_blue_144,
         shimmer = -1f,
         glow = 0f,
-        modifier = Modifier.width(320.dp).height(125.dp),
+        modifier = Modifier.width(320.dp).height(154.dp),
     )
 }
